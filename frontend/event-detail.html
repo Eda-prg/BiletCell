@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Etkinlik Detayı — BiletCell</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    .event-detail-hero {
+      position: relative;
+      min-height: 380px;
+      display: flex;
+      align-items: flex-end;
+      overflow: hidden;
+      padding: 40px 0 0;
+    }
+
+    .event-hero-bg {
+      position: absolute;
+      inset: 0;
+      background-size: cover;
+      background-position: center;
+      filter: blur(2px) brightness(0.3);
+    }
+
+    .event-hero-content {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      padding-bottom: 40px;
+    }
+
+    .detail-layout {
+      display: grid;
+      grid-template-columns: 1fr 360px;
+      gap: 32px;
+      align-items: start;
+    }
+
+    @media(max-width:900px) {
+      .detail-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .sticky-sidebar {
+      position: sticky;
+      top: 88px;
+    }
+
+    .sector-tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+
+    .sector-tab {
+      padding: 8px 16px;
+      border-radius: 8px;
+      border: 2px solid var(--tc-border);
+      background: transparent;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--tc-text-muted);
+      transition: var(--tc-transition);
+    }
+
+    .sector-tab.active {
+      color: white;
+    }
+
+    .selected-seats-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .selected-seat-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 14px;
+      border-radius: 8px;
+      background: rgba(0, 160, 210, 0.1);
+      border: 1px solid rgba(0, 160, 210, 0.3);
+      font-size: 0.85rem;
+    }
+
+    .remove-seat {
+      background: none;
+      border: none;
+      color: #f87171;
+      cursor: pointer;
+      font-size: 1rem;
+    }
+
+    /* Area Map (Occupancy) */
+    .area-map-container {
+      margin-bottom: 24px;
+      padding: 20px;
+      background: rgba(255, 255, 255, 0.03);
+      border-radius: 12px;
+      border: 1px solid var(--tc-border);
+    }
+
+    .area-map-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .area-box {
+      padding: 12px;
+      border-radius: 10px;
+      border: 2px solid transparent;
+      text-align: center;
+      cursor: pointer;
+      transition: var(--tc-transition);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .area-box:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.2);
+    }
+
+    .area-box.active {
+      border-color: white;
+      box-shadow: 0 0 15px rgba(255, 255, 255, 0.2);
+    }
+
+    .area-name {
+      font-size: 0.75rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+      display: block;
+    }
+
+    .area-occupancy {
+      font-size: 0.85rem;
+      font-weight: 800;
+    }
+
+    .area-progress {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      height: 4px;
+      background: rgba(0, 0, 0, 0.2);
+      width: 100%;
+    }
+
+    .area-progress-bar {
+      height: 100%;
+      transition: width 0.5s ease;
+    }
+
+    .occ-low {
+      background: #6BBF4E;
+      color: #1a2e12;
+    }
+
+    /* Green */
+    .occ-mid {
+      background: #FFE000;
+      color: #332d00;
+    }
+
+    /* Yellow */
+    .occ-high {
+      background: #ef4444;
+      color: white;
+    }
+
+    /* Red */
+    .occ-full {
+      background: #1f2937;
+      color: #9ca3af;
+    }
+
+    .share-buttons {
+        display: flex;
+        gap: 8px;
+        margin-top: 16px;
+    }
+    .share-btn {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(255,255,255,0.1);
+        color: white;
+        text-decoration: none;
+        transition: var(--tc-transition);
+        border: 1px solid var(--tc-border);
+    }
+    .share-btn:hover {
+        background: var(--tc-blue);
+        transform: translateY(-2px);
+    }
+
+    .interest-badge {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 4px 12px;
+        background: rgba(255, 255, 255, 0.05);
+        border-radius: 20px;
+        font-size: 0.8rem;
+        color: var(--tc-text-muted);
+        border: 1px solid var(--tc-border);
+    }
+    .interest-btn {
+        background: none;
+        border: none;
+        cursor: pointer;
+        font-size: 1.1rem;
+        transition: transform 0.2s ease;
+    }
+    .interest-btn:active { transform: scale(1.3); }
+    .interested { color: #ef4444; }
+
+    /* Gray */
+  </style>
+</head>
+
+<body>
+  <div id="toast-container" class="toast-container"></div>
+  <nav class="navbar" id="navbar"></nav>
+
+  <div class="main-content" id="mainContent">
+    <div class="loading-overlay" id="pageLoader">
+      <div class="spinner"></div>
+      <p style="color:var(--tc-text-muted)">Etkinlik yükleniyor...</p>
+    </div>
+  </div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/auth.js"></script>
+  <script>
+    renderNavbar('events');
+
+    const eventId = new URLSearchParams(window.location.search).get('id');
+    if (!eventId) window.location.href = '/events.html';
+
+    let eventData = null;
+    let seatsData = [];
+    let selectedSeats = [];
+    let lockTimer = null;
+    let lockExpiry = null;
+
+    const MAX_SEATS = 4;
+
+    async function init() {
+      try {
+        const [evRes, seatsRes] = await Promise.all([
+          api.events.get(eventId),
+          api.events.seats(eventId)
+        ]);
+        eventData = evRes.data;
+        seatsData = seatsRes.data;
+        renderPage();
+      } catch (e) {
+        document.getElementById('mainContent').innerHTML = `
+        <div class="container section">
+          <div class="error-state">
+            <div style="font-size:3rem">⚠️</div>
+            <h2>Etkinlik Bulunamadı</h2>
+            <p>${e.message}</p>
+            <a href="/events.html" class="btn btn-primary" style="margin-top:16px">← Etkinliklere Dön</a>
+          </div>
+        </div>`;
+      }
+      document.getElementById('pageLoader').style.display = 'none';
+    }
+
+    function renderPage() {
+      const e = eventData;
+      const cat = CATEGORY_MAP[e.category] || CATEGORY_MAP.OTHER;
+      const status = STATUS_MAP[e.status] || STATUS_MAP.UPCOMING;
+      const date = new Date(e.event_date);
+
+      document.title = `${e.title} — BiletCell`;
+
+      document.getElementById('mainContent').innerHTML = `
+      <!-- Hero -->
+      <div class="event-detail-hero">
+        <div class="event-hero-bg" style="background-image:url('${e.cover_image || ''}')"></div>
+        <div class="container event-hero-content">
+          <div class="breadcrumb">
+            <a href="/events.html">Etkinlikler</a>
+            <span class="breadcrumb-sep">›</span>
+            <span>${cat.label}</span>
+          </div>
+          <div style="display:flex;gap:10px;margin-bottom:12px">
+            <span class="event-card-badge ${cat.class}">${cat.icon} ${cat.label}</span>
+            <span class="event-card-badge ${status.class}">${status.label}</span>
+          </div>
+          <h1 style="font-size:clamp(1.5rem,4vw,2.8rem);margin-bottom:16px">${e.title}</h1>
+          <div style="display:flex;gap:24px;flex-wrap:wrap;font-size:0.9rem;color:rgba(255,255,255,0.8);align-items:center">
+            <span>📅 ${date.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' })} ${date.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}</span>
+            <span>📍 ${e.venue?.name}, ${e.venue?.city}</span>
+            <span>👤 ${e.organizer?.name} ${e.organizer?.surname || ''}</span>
+            <div class="interest-badge">
+                <button class="interest-btn ${e.is_interested ? 'interested' : ''}" onclick="toggleInterest(this)">
+                    ${e.is_interested ? '❤️' : '🤍'}
+                </button>
+                <span id="interestCount">${e.total_interests || 0} kişi ilgileniyor</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-sm">
+        <div class="container">
+          <div class="detail-layout">
+            <!-- Left: Info + Seat Map -->
+            <div>
+              <!-- Description -->
+              <div class="glass-card" style="padding:28px;margin-bottom:24px">
+                <h3 style="margin-bottom:16px">📋 Etkinlik Hakkında</h3>
+                <p style="color:var(--tc-text-muted);line-height:1.8">${e.description || 'Detay bilgisi mevcut değil.'}</p>
+              </div>
+
+              <!-- Seat Map -->
+              <div class="glass-card" style="padding:28px;margin-bottom:24px">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+                  <h3>💺 Koltuk Seçimi</h3>
+                  <div id="lockTimerDisplay"></div>
+                </div>
+
+                <!-- Area Map -->
+                <div class="area-map-container">
+                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+                    <h4 style="font-size:0.9rem">🗺️ Sektör Doluluk Haritası</h4>
+                    <span style="font-size:0.7rem;color:var(--tc-text-muted)">Doluluk oranına göre sektörü seçin</span>
+                  </div>
+                  <div class="area-map-grid" id="areaMapGrid"></div>
+                </div>
+
+                <!-- Sector Tabs -->
+                <div style="display:none" class="sector-tabs" id="sectorTabs"></div>
+
+                <!-- Legend -->
+                <div class="seat-legend">
+                  <div class="legend-item"><div class="legend-dot legend-available"></div>Boş</div>
+                  <div class="legend-item"><div class="legend-dot legend-selected"></div>Seçili</div>
+                  <div class="legend-item"><div class="legend-dot legend-sold"></div>Satılmış</div>
+                  <div class="legend-item"><div class="legend-dot legend-locked"></div>Geçici Kilitli</div>
+                </div>
+
+                <!-- Seat SVG Map -->
+                <div class="seat-map-wrapper" id="seatMapWrapper">
+                   <div style="margin-bottom:20px; text-align:center;">
+                        <svg width="200" height="100" viewBox="0 0 200 100" style="opacity:0.6">
+                            <path d="M20,80 Q20,20 100,20 Q180,20 180,80" fill="none" stroke="var(--tc-blue)" stroke-width="2" stroke-dasharray="4 2"/>
+                            <rect x="70" y="70" width="60" height="20" rx="2" fill="rgba(0,160,210,0.2)" stroke="var(--tc-blue)"/>
+                            <text x="100" y="83" font-size="8" text-anchor="middle" fill="white">SAHNE</text>
+                        </svg>
+                   </div>
+                  <div id="seatMapContent"></div>
+                </div>
+              </div>
+
+              <!-- Venue Info -->
+              <div class="glass-card" style="padding:28px">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start">
+                    <div>
+                        <h3 style="margin-bottom:16px">📍 Mekan Bilgisi</h3>
+                        <p style="font-weight:600;margin-bottom:4px">${e.venue?.name}</p>
+                        <p style="color:var(--tc-text-muted)">${e.venue?.address || ''}</p>
+                        <p style="color:var(--tc-blue);margin-top:4px">📍 ${e.venue?.city}</p>
+                    </div>
+                    <div style="text-align:right">
+                        <h4 style="font-size:0.8rem;color:var(--tc-text-muted);margin-bottom:12px">Bağlantıyı Paylaş</h4>
+                        <div class="share-buttons">
+                            <a href="https://wa.me/?text=${encodeURIComponent(e.title + ' ' + window.location.href)}" target="_blank" class="share-btn" title="WhatsApp'ta Paylaş">📱</a>
+                            <a href="https://twitter.com/intent/tweet?text=${encodeURIComponent(e.title)}&url=${encodeURIComponent(window.location.href)}" target="_blank" class="share-btn" title="X'te Paylaş">𝕏</a>
+                            <button onclick="copyToClipboard()" class="share-btn" title="Bağlantıyı Kopyala">🔗</button>
+                        </div>
+                    </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right: Sidebar -->
+            <div class="sticky-sidebar">
+              <div class="glass-card" style="padding:24px">
+                <h3 style="margin-bottom:4px">Fiyat Bilgisi</h3>
+                <p style="color:var(--tc-text-muted);font-size:0.8rem;margin-bottom:16px">Sektöre göre değişir</p>
+                ${(e.sectors || []).map(s => `
+                  <div class="price-row">
+                    <span style="display:flex;align-items:center;gap:8px">
+                      <span style="width:10px;height:10px;border-radius:2px;background:${s.color_code};display:inline-block"></span>
+                      ${s.name}
+                    </span>
+                    <strong>${formatPrice(s.price)}</strong>
+                  </div>
+                `).join('')}
+
+                <div style="margin:16px 0;padding:12px;background:rgba(107,191,78,0.1);border:1px solid rgba(107,191,78,0.3);border-radius:8px">
+                  <div style="font-size:0.8rem;color:#6BBF4E;font-weight:600">🎁 Turkcell Abonesiyseniz</div>
+                  <div style="font-size:0.75rem;color:var(--tc-text-muted);margin-top:2px">Otomatik %10 indirim uygulanır</div>
+                </div>
+
+                <!-- Selected Seats Summary -->
+                <div id="selectedSummary" style="display:none">
+                  <div style="border-top:1px solid var(--tc-border);padding-top:16px;margin-top:8px">
+                    <h4 style="font-size:0.875rem;margin-bottom:12px">Seçilen Koltuklar (<span id="seatCount">0</span>/4)</h4>
+                    <div class="selected-seats-list" id="selectedSeatsList"></div>
+                    <div class="price-row total" style="margin-top:12px">
+                      <span>Toplam</span>
+                      <span id="totalPrice">₺0</span>
+                    </div>
+                  </div>
+                </div>
+
+                <button class="btn btn-yellow btn-block btn-lg" style="margin-top:16px" id="proceedBtn" onclick="proceedToCheckout()" disabled>
+                  💳 Satın Al
+                </button>
+                <p style="text-align:center;font-size:0.75rem;color:var(--tc-text-muted);margin-top:8px">
+                  Paycell ile güvenli ödeme
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+
+      renderSectorTabs();
+      renderSeatMap();
+    }
+
+    let activeSectorId = null;
+
+    function renderSectorTabs() {
+      const sectorIds = [...new Set(seatsData.map(s => s.sector_id))];
+      const sectorInfo = {};
+
+      // Calculate occupancy for each sector
+      sectorIds.forEach(sid => {
+        const seats = seatsData.filter(s => s.sector_id === sid);
+        const total = seats.length;
+        const sold = seats.filter(s => s.status === 'SOLD' || s.status === 'LOCKED').length;
+        const ratio = total > 0 ? (sold / total) * 100 : 0;
+
+        let occClass = 'occ-low';
+        if (ratio >= 100) occClass = 'occ-full';
+        else if (ratio > 90) occClass = 'occ-high';
+        else if (ratio > 50) occClass = 'occ-mid';
+
+        sectorInfo[sid] = {
+          name: seats[0].sector_name,
+          color: seats[0].color_code,
+          price: seats[0].price,
+          ratio: Math.round(ratio),
+          occClass
+        };
+      });
+
+      const areaGrid = document.getElementById('areaMapGrid');
+      if (!areaGrid) return;
+
+      if (sectorIds.length === 0) {
+        areaGrid.innerHTML = '<p style="color:var(--tc-text-muted)">Koltuk bilgisi bulunamadı</p>';
+        return;
+      }
+
+      if (!activeSectorId) activeSectorId = sectorIds[0];
+
+      areaGrid.innerHTML = sectorIds.map(sid => `
+      <div class="area-box ${sectorInfo[sid].occClass} ${sid === activeSectorId ? 'active' : ''}" 
+           onclick="switchSector(${sid}, '${sectorInfo[sid].color}', this)">
+        <span class="area-name">${sectorInfo[sid].name}</span>
+        <div class="area-occupancy">%${sectorInfo[sid].ratio} Dolu</div>
+        <div class="area-progress">
+          <div class="area-progress-bar" style="width:${sectorInfo[sid].ratio}%; background:rgba(0,0,0,0.3)"></div>
+        </div>
+      </div>
+    `).join('');
+
+      renderSeatMap();
+    }
+
+    function switchSector(sectorId, color, el) {
+      activeSectorId = sectorId;
+      document.querySelectorAll('.area-box').forEach(b => b.classList.remove('active'));
+      // If called from click, el is the element. If called from init, we find it.
+      if (el && el.classList) el.classList.add('active');
+      renderSeatMap();
+    }
+
+    function renderSeatMap() {
+      const container = document.getElementById('seatMapContent');
+      if (!container) return;
+
+      const sectorSeats = seatsData.filter(s => s.sector_id === activeSectorId);
+      if (sectorSeats.length === 0) {
+        container.innerHTML = '<p style="text-align:center;color:var(--tc-text-muted);padding:20px">Bu sektörde koltuk bilgisi bulunamadı.</p>';
+        return;
+      }
+
+      const rows = {};
+      sectorSeats.forEach(s => {
+        if (!rows[s.row_number]) rows[s.row_number] = [];
+        rows[s.row_number].push(s);
+      });
+
+      const sectorName = sectorSeats[0]?.sector_name;
+      let html = `<div class="sector-label">${sectorName}</div>`;
+
+      Object.keys(rows).sort((a, b) => +a - +b).forEach(rowNum => {
+        const seats = rows[rowNum].sort((a, b) => a.seat_number - b.seat_number);
+        const rowLetter = String.fromCharCode(64 + parseInt(rowNum));
+
+        html += `<div class="seat-row">
+        <span class="row-label">${rowLetter}</span>`;
+
+        seats.forEach(seat => {
+          const isSelected = selectedSeats.some(s => s.id === seat.id);
+          let cls = 'seat-available';
+          let clickable = true;
+          if (isSelected) cls = 'seat-selected';
+          else if (seat.status === 'SOLD') { cls = 'seat-sold'; clickable = false; }
+          else if (seat.status === 'LOCKED') { cls = 'seat-locked'; clickable = false; }
+
+          const size = 22;
+          const r = 4;
+          html += `
+          <svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"
+               class="seat" data-id="${seat.id}"
+               title="${seat.label} — ${formatPrice(seat.price)}"
+               ${clickable ? `onclick="toggleSeat(${seat.id})"` : ''}>
+            <rect x="2" y="6" width="${size - 4}" height="${size - 8}" rx="${r}" class="${cls}"/>
+            <rect x="4" y="2" width="${size - 8}" height="7" rx="2" class="${cls}"/>
+          </svg>`;
+        });
+
+        html += '</div>';
+      });
+
+      container.innerHTML = html;
+    }
+
+    function toggleSeat(seatId) {
+      if (!authManager.isLoggedIn()) {
+        showToast('Koltuk seçmek için giriş yapmalısınız', 'warning');
+        localStorage.setItem('redirect_after_login', window.location.href);
+        setTimeout(() => window.location.href = '/index.html', 1500);
+        return;
+      }
+
+      const seat = seatsData.find(s => s.id === seatId);
+      if (!seat) return;
+
+      const idx = selectedSeats.findIndex(s => s.id === seatId);
+      if (idx >= 0) {
+        selectedSeats.splice(idx, 1);
+      } else {
+        if (selectedSeats.length >= MAX_SEATS) {
+          showToast(`En fazla ${MAX_SEATS} koltuk seçebilirsiniz`, 'warning');
+          return;
+        }
+        selectedSeats.push(seat);
+      }
+
+      updateSelectedSummary();
+      renderSeatMap();
+    }
+
+    function updateSelectedSummary() {
+      const summary = document.getElementById('selectedSummary');
+      const list = document.getElementById('selectedSeatsList');
+      const countEl = document.getElementById('seatCount');
+      const totalEl = document.getElementById('totalPrice');
+      const btn = document.getElementById('proceedBtn');
+
+      if (!summary) return;
+
+      if (selectedSeats.length === 0) {
+        summary.style.display = 'none';
+        btn.disabled = true;
+        btn.textContent = '💳 Satın Al';
+        return;
+      }
+
+      summary.style.display = 'block';
+      countEl.textContent = selectedSeats.length;
+      const total = selectedSeats.reduce((s, seat) => s + seat.price, 0);
+      totalEl.textContent = formatPrice(total);
+      btn.disabled = false;
+      btn.textContent = `💳 ${selectedSeats.length} Bilet Al — ${formatPrice(total)}`;
+
+      list.innerHTML = selectedSeats.map(s => `
+      <div class="selected-seat-item">
+        <div>
+          <div style="font-weight:600">${s.label}</div>
+          <div style="font-size:0.75rem;color:var(--tc-text-muted)">${s.sector_name}</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px">
+          <span style="font-weight:600;color:var(--tc-yellow)">${formatPrice(s.price)}</span>
+          <button class="remove-seat" onclick="toggleSeat(${s.id})">✕</button>
+        </div>
+      </div>
+    `).join('');
+    }
+
+    async function proceedToCheckout() {
+      if (!authManager.isLoggedIn()) {
+        localStorage.setItem('redirect_after_login', window.location.href);
+        window.location.href = '/index.html';
+        return;
+      }
+      if (selectedSeats.length === 0) return;
+
+      const btn = document.getElementById('proceedBtn');
+      btn.disabled = true;
+      btn.textContent = 'Koltuklar kilitleniyor...';
+
+      try {
+        const res = await api.seats.lock({
+          event_id: parseInt(eventId),
+          seat_ids: selectedSeats.map(s => s.id)
+        });
+
+        lockExpiry = new Date(res.data.locked_until);
+        startLockTimer();
+
+        storage.set('checkout_data', {
+          event: eventData,
+          seats: selectedSeats,
+          locked_until: res.data.locked_until
+        });
+
+        showToast('Koltuklar 5 dakika için kilitleniyor...', 'success');
+        setTimeout(() => window.location.href = '/checkout.html', 800);
+      } catch (e) {
+        showToast(e.message, 'error');
+        btn.disabled = false;
+        btn.textContent = `💳 ${selectedSeats.length} Bilet Al`;
+        // Refresh seats
+        const seatsRes = await api.events.seats(eventId);
+        seatsData = seatsRes.data;
+        renderSeatMap();
+      }
+    }
+
+    function startLockTimer() {
+      const display = document.getElementById('lockTimerDisplay');
+      if (!display) return;
+      lockTimer = setInterval(() => {
+        const now = new Date();
+        const diff = Math.max(0, Math.floor((lockExpiry - now) / 1000));
+        const m = Math.floor(diff / 60);
+        const s = diff % 60;
+        const urgent = diff < 60;
+        display.innerHTML = `<div class="lock-timer ${urgent ? 'urgent' : ''}">
+        ⏱️ Rezervasyon süresi: ${m}:${s.toString().padStart(2, '0')}
+      </div>`;
+        if (diff === 0) clearInterval(lockTimer);
+      }, 1000);
+    }
+
+    async function toggleInterest(btn) {
+        if (!authManager.isLoggedIn()) {
+            showToast('İlginizi belirtmek için giriş yapmalısınız', 'warning');
+            return;
+        }
+        try {
+            const res = await api.events.toggleInterest(eventId);
+            const countEl = document.getElementById('interestCount');
+            let count = parseInt(countEl.textContent);
+            
+            if (res.interested) {
+                btn.textContent = '❤️';
+                btn.classList.add('interested');
+                count++;
+            } else {
+                btn.textContent = '🤍';
+                btn.classList.remove('interested');
+                count--;
+            }
+            countEl.textContent = `${count} kişi ilgileniyor`;
+            showToast(res.message, 'success');
+        } catch(e) { showToast(e.message, 'error'); }
+    }
+
+    function copyToClipboard() {
+        navigator.clipboard.writeText(window.location.href);
+        showToast('Bağlantı kopyalandı!', 'success');
+    }
+
+    init();
+  </script>
+</body>
+
+</html>

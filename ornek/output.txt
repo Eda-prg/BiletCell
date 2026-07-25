@@ -1,0 +1,318 @@
+ 
+TURKCELL CODENIGHT 2026 
+──────────────────────────────────────── 
+Case Analiz Dokümanı 
+BiletCell — Etkinlik Biletleme Platformu 
+ 
+Süre: 10 Saat (18:00 – 04:00) 
+Takım Büyüklüğü: 3 Kişi 
+Yapay Zeka Araçları: Tamamen Serbest 
+  
+Turkcell CodeNight 2026 Case Analiz Dokümanı 
+Sayfa 2 
+İçindekiler 
+İçindekiler ................................ ................................ ................................ .............................. 2 
+1. Yönetici Özeti ................................ ................................ ................................ .................... 4 
+2. Proje Tanımı ................................ ................................ ................................ ..................... 5 
+2.1 Vizyon ................................ ................................ ................................ ......................... 5 
+2.2 İş Senaryosu ................................ ................................ ................................ ............... 5 
+2.3 Hedef Kullanıcı Profilleri ................................ ................................ .............................. 5 
+3. Fonksiyonel Gereksinimler ................................ ................................ ................................  6 
+3.1 Kullanıcı Yönetimi (Zorunlu)................................ ................................ ......................... 6 
+3.2 Etkinlik Yönetimi (Zorunlu) ................................ ................................ ........................... 6 
+3.3 Koltuk ve Bilet Sistemi (Zorunlu) ................................ ................................ .................. 6 
+3.4 Ödeme ve Sipariş (Zorunlu) ................................ ................................ ......................... 6 
+3.5 Bonus Özellikler (Opsiyonel - Ek Puan) ................................ ................................ ....... 6 
+4. Teknik Gereksinimler ................................ ................................ ................................ ........ 7 
+4.1 Backend (Zorunlu) ................................ ................................ ................................ ....... 7 
+4.2 Veritabanı (Zorunlu) ................................ ................................ ................................ ..... 7 
+4.3 Frontend (Zorunlu - Web veya Mobil) ................................ ................................ .......... 7 
+4.4 Mimari Beklentiler ................................ ................................ ................................ ........ 7 
+5. Veritabanı Şeması (Referans) ................................ ................................ ........................... 8 
+Events Tablosu ................................ ................................ ................................ .............. 8 
+Seats, Tickets, Orders Tabloları ................................ ................................ ..................... 8 
+6. API Endpoint Referansı ................................ ................................ ................................ ..... 9 
+6.1 Auth Endpoints ................................ ................................ ................................ ............ 9 
+6.2 Event Endpoints ................................ ................................ ................................ .......... 9 
+6.3 Ticket & Order Endpoints ................................ ................................ ............................. 9 
+7. Kullanıcı Akışları ................................ ................................ ................................ ............. 10 
+7.1 Bilet Satın Alma Akışı ................................ ................................ ................................  10 
+7.2 Organizatör Akışı ................................ ................................ ................................ ....... 10 
+8. Değerlendirme Kriterleri ................................ ................................ ................................ .. 11 
+8.1 Bonus Puanlama (+20 puan) ................................ ................................ ..................... 11 
+9. Önerilen Zaman Planı ................................ ................................ ................................ ..... 12 
+10. Teslimat Beklentileri ................................ ................................ ................................ ...... 13 
+10.1 Kod Teslimati ................................ ................................ ................................ ........... 13 
+10.2 Dokümantasyon ................................ ................................ ................................ ....... 13 
+10.3 Sunum (Maks. 10 Dakika) ................................ ................................ ....................... 13 
+11. Kurallar ve Kısıtlar ................................ ................................ ................................ ......... 14 
+11.1 Genel Kurallar................................ ................................ ................................ .......... 14 
+11.2 Teknik Kısıtlar ................................ ................................ ................................ .......... 14 
+Turkcell CodeNight 2026 Case Analiz Dokümanı 
+Sayfa 3 
+11.3 Değerlendirme Dışı Bırakılma Koşulları ................................ ................................ ... 14 
+12. Paycell Ödeme Simülasyonu ................................ ................................ ........................ 15 
+12.1 Simülasyon Endpointi ................................ ................................ ..............................  15 
+12.2 Beklentiler ................................ ................................ ................................ ................ 15 
+13. Ekler................................ ................................ ................................ ..............................  16 
+13.1 Sorular ve Destek ................................ ................................ ................................ .... 16 
+ 
+  
+Turkcell CodeNight 2026 Case Analiz Dokümanı 
+Sayfa 4 
+1. Yönetici Özeti 
+Bu doküman, Turkcell CodeNight 2026 yarışmasında tüm takımların çözümleyeceği case’in 
+teknik analiz dokümanıdır. Takımlar, Turkcell’in dijital servis ekosistemini genişletecek bir 
+etkinlik biletleme platformu (BiletCell) geliştirecektir. Platform; Paycell ile bilet satışı, etkinlik 
+keşfi, koltuk seçimi, QR bilet doğrulama ve organizatör paneli gibi özellikleri içermelidir. 
+Case, 10 saatlik sürede tamamlanabilir şekilde tasarlanmış ancak mükemmel bir teslimat için 
+her saat değerlidir. Yazılımın sadece koddan ibaret olmadığını kanıtlamak isteyen takımlar; 
+mimari kararlar, test stratejisi, sunum kalitesi ve kullanıcı deneyimi konularında da f ark 
+yaratmalıdır. 
+  
+Turkcell CodeNight 2026 Case Analiz Dokümanı 
+Sayfa 5 
+2. Proje Tanımı 
+2.1 Vizyon 
+BiletCell, Turkcell abonelerinin konser, tiyatro, spor, konferans ve festival gibi etkinlikleri 
+keşfettiği, bilet satın aldığı ve QR kodlu dijital bilet ile etkinliğe giriş yaptığı bir platformdur. 
+Turkcell abonelerine özel indirimler ve ön satış fırsatları sunularak müşteri sadakati artırılır. 
+2.2 İş Senaryosu 
+Organizatörler etkinlik oluşturur, mekan ve koltuk düzeni tanımlar, fiyatlandırma yapar. 
+Turkcell aboneleri etkinlikleri kategoriye, tarihe veya konuma göre arar, koltuk seçer, Paycell 
+ile öder ve dijital QR bilet alır. Girişte QR kod taranarak doğrulama yapılır. 
+2.3 Hedef Kullanıcı Profilleri 
+Persona Profil Beklenti 
+Etkinlik Sever 20-40 yaş, aktif sosyal hayat, mobil 
+odaklı 
+Kolay keşif, hızlı satın alma, 
+arkadaşla paylaşma 
+Aile 30-50 yaş, çocuklu, hafta sonu planı 
+yapan 
+Yaşa uygun filtre, yan yana koltuk 
+seçimi 
+Organizatör Etkinlik düzenleyen kişi/kurum Kolay etkinlik yönetimi, satış analitiği 
+  
+Turkcell CodeNight 2026 Case Analiz Dokümanı 
+Sayfa 6 
+3. Fonksiyonel Gereksinimler 
+3.1 Kullanıcı Yönetimi (Zorunlu) 
+• Turkcell GSM numarası ile kayıt ve SMS OTP doğrulama (simülasyon: sabit kod 
+1234) 
+• Kullanıcı profili: ad, soyad, e-posta, doğum tarihi, ilgi alanları 
+• JWT tabanlı kimlik doğrulama ve yetkilendirme 
+• Rol bazlı erişim: Müşteri, Organizatör, Admin 
+3.2 Etkinlik Yönetimi (Zorunlu) 
+• Etkinlik oluşturma: ad, açıklama, kategori, tarih/saat, mekan, kapak görseli 
+• Kategori sistemi: Konser, Tiyatro, Spor, Konferans, Festival, Stand-up 
+• Etkinlik listeleme: kategoriye, tarihe, şehre ve fiyat aralığına göre filtreleme 
+• Etkinlik detay sayfası: bilgiler, mekan haritası, koltuk planı, fiyatlar 
+• Etkinlik durumu: Yakında, Satışta, Tükenmiş, Tamamlandı, İptal 
+3.3 Koltuk ve Bilet Sistemi (Zorunlu) 
+Her etkinlik için mekan düzeni ve koltuk planı tanımlanmalıdır: 
+• Mekan düzeni: Sektör (VIP, Kat 1, Kat 2, Balkon) ve koltuk tanımı 
+• Koltuk durumu: Boş, Seçili, Satılmış (görsel koltuk haritası üzerinde) 
+• Seçim sırasında geçici kilit: 5 dakika içinde ödenmezse serbest bırakılmalı 
+• Tek seferde maks. 4 bilet satın alma 
+• QR kodlu dijital bilet üretimi 
+3.4 Ödeme ve Sipariş (Zorunlu) 
+• Paycell ile bilet satın alma (simülasyon) 
+• Turkcell abonelerine %10 indirim otomatik uygulanmalı 
+• Sipariş geçmişi ve aktif biletler ekranı 
+• Bilet iptali (etkinlikten 24 saat önceye kadar) 
+• QR kod doğrulama endpointi (organizatör tarafından girişte tarama) 
+3.5 Bonus Özellikler (Opsiyonel - Ek Puan) 
+• Arkadaşına bilet hediye etme 
+• Etkinlik hatırlatıcı (push notification simülasyonu) 
+• Organizatör dashboard: satış grafiği, doluluk oranı, gelir özeti 
+• İlgi alanına göre etkinlik öneri motoru 
+• Sosyal paylaşım: etkinlik linkini paylaş, kaç kişi ilgileniyor göstergesi 
+  
+Turkcell CodeNight 2026 Case Analiz Dokümanı 
+Sayfa 7 
+4. Teknik Gereksinimler 
+4.1 Backend (Zorunlu) 
+Takımlar backend teknoloji seçiminde serbesttir: 
+• Dil/Framework: Node.js (Express/Fastify), Python (FastAPI/Django), Java (Spring 
+Boot), C# (.NET), Go 
+• RESTful API tasarımı (OpenAPI/Swagger dokümantasyonu değerlendirmede artı 
+puan) 
+• Authentication: JWT + Refresh Token mekanizması 
+• Koltuk kilitleme için concurrency kontrol mekanizması (optimistic/pessimistic lock) 
+• Input validasyonu ve hata yönetimi (global exception handler) 
+4.2 Veritabanı (Zorunlu) 
+En az bir ilişkisel veritabanı kullanılmalıdır. Redis (geçici koltuk kilidi için) kullanımı ek puan 
+getirir. 
+• Normalize edilmiş şema tasarımı (en az 3NF) 
+• Migration dosyaları ile versiyonlanmış şema değişikliği 
+• Seed data: En az 5 etkinlik, 2 farklı mekan düzeni, çeşitli fiyat kategorileri 
+• Koltuk statú değişikliği için transaction yönetimi 
+4.3 Frontend (Zorunlu - Web veya Mobil) 
+Web veya mobil uygulama geliştirilebilir. Her iki seçeneğe de eşit puan verilir. 
+• Görsel koltuk haritası (interaktif SVG veya Canvas, tıklanabilir koltuklar) 
+• Etkinlik arama ve filtreleme UI 
+• QR bilet görüntüleme ekranı 
+• Loading state, error state ve empty state yönetimi 
+4.4 Mimari Beklentiler 
+Katımanlı mimari, API versiyonlama, standart response formatı, structured logging, CORS, 
+rate limiting ve güvenlik önlemleri değerlendirmede önemli yer tutar. 
+  
+Turkcell CodeNight 2026 Case Analiz Dokümanı 
+Sayfa 8 
+5. Veritabanı Şeması (Referans) 
+Aşağıdaki şema referans niteliğindedir. Takımlar genişletebilir veya değiştirebilir. 
+Events Tablosu 
+Alan Tip Zorunlu Açıklama 
+id UUID / SERIAL Evet Primary Key 
+title VARCHAR(200) Evet Etkinlik adı 
+category ENUM Evet CONCERT, THEATRE, 
+SPORTS, vb. 
+venue_id FK → Venues Evet Mekan 
+event_date TIMESTAMP Evet Etkinlik tarihi 
+status ENUM Evet UPCOMING, ON_SALE, 
+SOLD_OUT, DONE 
+organizer_id FK → Users Evet Organizatör 
+Seats, Tickets, Orders Tabloları 
+Takımların kendi tasarımlarına bırakılmıştır. Değerlendirmede: koltuk-sektör ilişkisi, geçici kilit 
+mekanizması, QR kod benzersizliği ve bilet durumu state machine yapısı aranacaktır. 
+  
+Turkcell CodeNight 2026 Case Analiz Dokümanı 
+Sayfa 9 
+6. API Endpoint Referansı 
+Aşağıdaki endpoint listesi minimum beklentiyi gösterir. 
+6.1 Auth Endpoints 
+Method Endpoint Açıklama 
+POST /api/v1/auth/register GSM ile kayıt, OTP gönderimi 
+POST /api/v1/auth/verify-otp OTP doğrulama, JWT dönüşü 
+6.2 Event Endpoints 
+Method Endpoint Açıklama 
+GET /api/v1/events?category=X&city=Y Etkinlik listele/filtrele 
+GET /api/v1/events/:id Etkinlik detay 
+POST /api/v1/events Etkinlik oluştur (Organizatör) 
+GET /api/v1/events/:id/seats Koltuk haritası ve durumu 
+6.3 Ticket & Order Endpoints 
+Method Endpoint Açıklama 
+POST /api/v1/seats/lock Koltuk geçici kilitle (5dk) 
+POST /api/v1/orders Bilet satın al (Paycell ödeme) 
+GET /api/v1/orders/me Biletlerim 
+DELETE /api/v1/orders/:id Bilet iptal 
+POST /api/v1/tickets/:id/verify QR doğrulama (giriş) 
+  
+Turkcell CodeNight 2026 Case Analiz Dokümanı 
+Sayfa 10 
+7. Kullanıcı Akışları 
+7.1 Bilet Satın Alma Akışı 
+1. Etkinlikleri keşfet/ara → 2. Etkinlik detayını incele → 3. Koltuk haritasından koltuk seç 
+(maks. 4) → 4. Paycell ile öde → 5. QR bilet oluşur → 6. Etkinlikte QR taratarak giriş yap. 
+7.2 Organizatör Akışı 
+1. Panele giriş → 2. Yeni etkinlik oluştur (mekan, koltuk düzeni, fiyat) → 3. Satışa aç → 4. 
+Satış analitiğini takip et → 5. Etkinlik günü girişte QR tara. 
+  
+Turkcell CodeNight 2026 Case Analiz Dokümanı 
+Sayfa 11 
+8. Değerlendirme Kriterleri 
+Toplam puan 100 üzerinden hesaplanır. Değerlendirme 5 ana kategoride yapılır: 
+Kategori Ağırlık Değerlendirme Detayı 
+Kod Kalitesi 25 puan Clean code, SOLID prensipleri, tutarlı naming 
+convention, düzgün proje yapısı, git commit 
+mesajları 
+Fonksiyonellik 25 puan Zorunlu özelliklerin çalışması, edge case yönetimi, 
+veri bütünlüğü, hata senaryoları 
+UI/UX Kalitesi 20 puan Görsel tutarlılık, responsive tasarım, 
+loading/error/empty state, kullanıcı deneyimi akışı 
+Test ve Dokümantasyon 15 puan Unit test, integration test, API dokümantasyonu, 
+README, ortam kurulum kılavuzu 
+Sunum 15 puan Demo kalitesi, mimari anlatımı, teknik kararların 
+savunulması, takım içi iş bölümü 
+8.1 Bonus Puanlama (+20 puan) 
+Aşağıdaki her özellik ek puan getirir. Toplam bonus 20 puanı aşamaz. 
+• WebSocket/SSE ile gerçek zamanlı güncellemeler (+5) 
+• Containerization (Docker Compose ile full stack ayakta) (+5) 
+• CI/CD pipeline (GitHub Actions vb.) (+3) 
+• Swagger/OpenAPI otomatik dokümantasyonu (+3) 
+• Performans optimizasyonu (caching, lazy loading, pagination) (+2) 
+• Accessibility (WCAG uyumu) (+2) 
+  
+Turkcell CodeNight 2026 Case Analiz Dokümanı 
+Sayfa 12 
+9. Önerilen Zaman Planı 
+Aşağıdaki plan 10 saatlik süreyi verimli kullanmak için önerilir. Takımlar kendi stratejil erini 
+belirleyebilir. 
+Saat Süre Aktivite 
+18:00 - 18:30 30 dk Case okuma, takım içi strateji belirleme, teknoloji seçimi, 
+iş bölümü 
+18:30 - 19:30 1 saat Proje iskeletinin kurulması, veritabanı şeması, temel 
+mimarinin oluşturulması 
+19:30 - 22:00 2.5 saat Zorunlu özelliklerin geliştirilmesi: Temel CRUD, Auth, ana 
+iş mantığı 
+22:00 - 22:30 30 dk Ara + ilerleme değerlendirmesi, kalan işlerin 
+önceliklendirilmesi 
+22:30 - 01:00 2.5 saat İleri özellikler, frontend entegrasyonu, UI polish 
+01:00 - 02:30 1.5 saat Testler, bug fix, edge case kontrolleri, UI polish 
+02:30 - 03:30 1 saat Dokümantasyon, README, sunum hazırlığı 
+03:30 - 04:00 30 dk Son kontroller, demo rehearsal, teslimat 
+  
+Turkcell CodeNight 2026 Case Analiz Dokümanı 
+Sayfa 13 
+10. Teslimat Beklentileri 
+10.1 Kod Teslimati 
+• GitHub/GitLab repository (public veya davetli erişim) 
+• Ana branch’te çalışır durumda kod 
+• Anlamlı commit geçmişi (tek commit kabul edilmez) 
+• .gitignore, .env.example dosyaları 
+10.2 Dokümantasyon 
+• README.md: Proje açıklaması, kurulum adımları, teknoloji stack, ekran görüntüleri 
+• API dokümantasyonu (Swagger/Postman collection/README içi) 
+• Mimari karar dokümanı (kısa da olsa neden bu teknolojiler seçildi) 
+10.3 Sunum (Maks. 10 Dakika) 
+• Canlı demo (2-3 dakika): Temel kullanıcı akışlarının gösterimi 
+• Teknik mimari anlatımı (2-3 dakika): Mimari diyagram, veritabanı şeması, API 
+tasarımı 
+• Zorluklar ve çözümler (2 dakika): Karşılaşılan teknik zorluklar ve yaklaşımlar 
+• Bonus özellikler ve gelecek vizyon (2 dakika): Ek özellikler, ölçeklenebilirlik planları 
+  
+Turkcell CodeNight 2026 Case Analiz Dokümanı 
+Sayfa 14 
+11. Kurallar ve Kısıtlar 
+11.1 Genel Kurallar 
+• Takım büyüklüğü: 3 kişi (değiştirilemez) 
+• Süre: 18:00 - 04:00 (10 saat, uzatma yok) 
+• Tüm takımlar aynı case’i çözer 
+• Yapay zeka araçları (GitHub Copilot, ChatGPT, Claude, Cursor vb.) tamamen 
+serbesttir 
+• Hazır proje template’i ile başlamak serbesttir (boş scaffold, boilerplate) 
+• Önceden yazılmış iş mantığı kodu ile başlamak yasaktır 
+11.2 Teknik Kısıtlar 
+• Backend: Herhangi bir dil/framework serbest 
+• Veritabanı: En az bir ilişkisel veritabanı zorunlu 
+• Frontend: Web veya mobil (en az bir platform zorunlu) 
+11.3 Değerlendirme Dışı Bırakılma Koşulları 
+• Backend olmayan projeler değerlendirme dışıdır 
+• Veritabanı olmayan projeler değerlendirme dışıdır 
+• Sadece statik sayfa içeren projeler değerlendirme dışıdır 
+• Çalışmayan (build edilemeyen) projeler değerlendirme dışıdır 
+  
+Turkcell CodeNight 2026 Case Analiz Dokümanı 
+Sayfa 15 
+12. Paycell Ödeme Simülasyonu 
+Gerçek Paycell API entegrasyonu beklenmemektedir. Takımlar aşağıdaki simülasyon 
+yaklaşımını kullanabilir: 
+12.1 Simülasyon Endpointi 
+Backend tarafında bir mock payment servisinin oluşturulması beklenir: 
+POST /api/v1/payments/process 
+Simülasyonda kart numarası olarak 4242 -4242-4242-4242 her zaman başarılı, 4000 -0000-
+0000-0002 her zaman başarısız dönmelidir. 
+12.2 Beklentiler 
+• Ödeme akışının UI’da doğru temsil edilmesi (kart formu, onay ekranı, sonuç) 
+• Başarılı ve başarısız ödeme senaryolarının yönetilmesi 
+• Ödeme geçmişinin kaydedilmesi 
+• Transaction ID ile sipariş/rezervasyon eşleştirmesi 
+  
+Turkcell CodeNight 2026 Case Analiz Dokümanı 
+Sayfa 16 
+13. Ekler 
+13.1 Sorular ve Destek 
+Yarışma sırasında case ile ilgili sorular mentor’lara yöneltilebilir. Mentorlar teknik yönlendirme 
+yapabilir ancak kod yazamazlar. 
+ 
+Başarılar! 🎫 Kodla biletini kes. 

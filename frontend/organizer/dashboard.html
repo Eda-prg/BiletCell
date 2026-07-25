@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Organizatör Paneli — BiletCell</title>
+  <link rel="stylesheet" href="/css/style.css"/>
+  <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+  <style>
+    .analytics-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 16px; margin-bottom: 24px; }
+    .qr-scanner {
+      border: 3px dashed var(--tc-border); border-radius: var(--tc-radius);
+      padding: 48px 24px; text-align: center; cursor: pointer;
+      transition: var(--tc-transition);
+    }
+    .qr-scanner:hover { border-color: var(--tc-blue); }
+    
+    .graph-container {
+        height: 200px;
+        display: flex;
+        align-items: flex-end;
+        gap: 8px;
+        padding: 20px 0;
+        border-bottom: 1px solid var(--tc-border);
+        margin-bottom: 20px;
+    }
+    .graph-bar-wrapper {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+    }
+    .graph-bar {
+        width: 100%;
+        background: var(--tc-blue);
+        border-radius: 4px 4px 0 0;
+        transition: height 0.5s ease;
+        position: relative;
+    }
+    .graph-bar:hover { background: var(--tc-yellow); }
+    .graph-bar::after {
+        content: attr(data-value);
+        position: absolute;
+        top: -20px;
+        left: 50%;
+        transform: translateX(-50%);
+        font-size: 0.7rem;
+        font-weight: 700;
+        color: white;
+        opacity: 0;
+        transition: opacity 0.2s;
+    }
+    .graph-bar:hover::after { opacity: 1; }
+    .graph-label { font-size: 0.65rem; color: var(--tc-text-muted); }
+  </style>
+</head>
+<body>
+<div id="toast-container" class="toast-container"></div>
+<nav class="navbar" id="navbar"></nav>
+
+<div class="main-content">
+  <div class="dashboard-layout">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div style="padding:8px 14px 20px;border-bottom:1px solid var(--tc-border);margin-bottom:16px">
+        <div style="font-size:0.7rem;color:var(--tc-text-muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:4px">Organizatör</div>
+        <div style="font-weight:700" id="orgName">Organizatör</div>
+      </div>
+      <ul class="sidebar-nav">
+        <li><a href="#" class="active" onclick="showSection('events')"><span class="icon">🎭</span>Etkinliklerim</a></li>
+        <li><a href="#" onclick="showSection('create')"><span class="icon">➕</span>Etkinlik Oluştur</a></li>
+        <li><a href="#" onclick="showSection('qr')"><span class="icon">📷</span>QR Doğrulama</a></li>
+        <li><a href="/events.html"><span class="icon">🎟️</span>Tüm Etkinlikler</a></li>
+        <li style="margin-top:auto">
+          <a href="#" onclick="authManager.logout()"><span class="icon">🚪</span>Çıkış Yap</a>
+        </li>
+      </ul>
+    </aside>
+
+    <main class="dashboard-main">
+      <!-- My Events -->
+      <div id="sectionEvents">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px">
+          <h2>🎭 Etkinliklerim</h2>
+          <button class="btn btn-primary btn-sm" onclick="showSection('create')">➕ Yeni Etkinlik</button>
+        </div>
+        <div id="myEventsContainer">
+          <div class="event-grid" style="grid-template-columns:1fr">
+            ${Array(3).fill(`<div class="glass-card" style="padding:20px"><div class="skeleton" style="height:16px;margin-bottom:8px;width:50%"></div><div class="skeleton" style="height:14px;width:30%"></div></div>`).join('')}
+          </div>
+        </div>
+      </div>
+
+      <!-- Create Event -->
+      <div id="sectionCreate" style="display:none">
+        <h2 style="margin-bottom:24px">➕ Yeni Etkinlik Oluştur</h2>
+        <div class="glass-card" style="padding:32px;max-width:700px">
+          <div class="form-group">
+            <label class="form-label">Etkinlik Adı *</label>
+            <input type="text" class="form-control" id="evTitle" placeholder="Etkinlik adını girin"/>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Açıklama</label>
+            <textarea class="form-control" id="evDesc" rows="3" placeholder="Etkinlik açıklaması..." style="resize:vertical"></textarea>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+            <div class="form-group">
+              <label class="form-label">Kategori *</label>
+              <select class="form-control" id="evCategory">
+                <option value="">Seçiniz...</option>
+                <option value="CONCERT">🎵 Konser</option>
+                <option value="THEATRE">🎭 Tiyatro</option>
+                <option value="SPORTS">⚽ Spor</option>
+                <option value="FESTIVAL">🎪 Festival</option>
+                <option value="STANDUP">🎤 Stand-up</option>
+                <option value="CONFERENCE">💼 Konferans</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Mekan *</label>
+              <select class="form-control" id="evVenue">
+                <option value="">Yükleniyor...</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Tarih ve Saat *</label>
+            <input type="datetime-local" class="form-control" id="evDate"/>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Kapak Görseli URL</label>
+            <input type="url" class="form-control" id="evImage" placeholder="https://..."/>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Baz Fiyat (₺) *</label>
+            <input type="number" class="form-control" id="evPrice" placeholder="150" min="0"/>
+          </div>
+
+          <div style="margin-top:12px;padding:12px;background:rgba(0,160,210,0.08);border:1px solid rgba(0,160,210,0.2);border-radius:8px;font-size:0.8rem;color:var(--tc-text-muted)">
+            ℹ️ Sektör fiyatları etkinlik oluşturulduktan sonra ayarlanabilir. Şimdilik baz fiyat giriniz.
+          </div>
+
+          <div style="display:flex;gap:12px;margin-top:24px">
+            <button class="btn btn-primary btn-lg" onclick="createEvent()">✨ Etkinlik Oluştur</button>
+            <button class="btn btn-ghost" onclick="showSection('events')">İptal</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Analytics -->
+      <div id="sectionAnalytics" style="display:none">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:24px">
+          <button class="btn btn-ghost btn-sm" onclick="showSection('events')">← Geri</button>
+          <h2 id="analyticsTitle">Satış Analitiği</h2>
+        </div>
+        <div class="analytics-grid" id="analyticsGrid"></div>
+        <div class="glass-card" style="padding:24px;margin-bottom:24px">
+          <h3 style="margin-bottom:20px">📈 Son 7 Günlük Satış Trendi</h3>
+          <div class="graph-container" id="salesGraph"></div>
+        </div>
+        <div class="glass-card" style="padding:24px">
+          <h3 style="margin-bottom:16px">📊 Detaylı Performans Özeti</h3>
+          <div id="analyticsDetail"></div>
+        </div>
+      </div>
+
+      <!-- QR Scanner -->
+      <div id="sectionQr" style="display:none">
+        <h2 style="margin-bottom:24px">📷 QR Bilet Doğrulama</h2>
+        <div style="max-width:500px">
+          <div class="glass-card" style="padding:32px">
+            <p style="color:var(--tc-text-muted);margin-bottom:20px">
+              QR kodu okuyucu simülasyonu. Gerçek uygulamada kamera ile tarama yapılır.
+            </p>
+            <div class="form-group">
+              <label class="form-label">QR Kod (Manuel Giriş)</label>
+              <input type="text" class="form-control" id="qrInput" placeholder="QR kodunu yapıştırın veya girin..."/>
+            </div>
+            <button class="btn btn-primary btn-block" onclick="verifyQR()" style="margin-bottom:16px">
+              🔍 Bilet Doğrula
+            </button>
+
+            <div id="qr-reader" style="width: 100%; border-radius: 12px; overflow: hidden; margin-bottom: 16px; display: none;"></div>
+            
+            <div class="qr-scanner" id="startScannerBtn" onclick="startScanner()">
+              <div style="font-size:3rem;margin-bottom:12px">📷</div>
+              <div style="font-weight:600;margin-bottom:4px">Kamera ile Tara</div>
+              <div style="font-size:0.8rem;color:var(--tc-text-muted)">Kamerayı açmak için tıklayın</div>
+            </div>
+            
+            <button id="stopScannerBtn" class="btn btn-outline btn-block" onclick="stopScanner()" style="display:none;margin-top:16px">
+              ⏹️ Taramayı Durdur
+            </button>
+          </div>
+
+          <div id="verifyResult" style="display:none;margin-top:20px"></div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script src="/js/api.js"></script>
+<script src="/js/auth.js"></script>
+<script>
+  renderNavbar('dashboard');
+  if (!authManager.isLoggedIn() || !authManager.requireRole('ORGANIZER', 'ADMIN')) null;
+
+  const user = authManager.getUser();
+  if (user) document.getElementById('orgName').textContent = `${user.name} ${user.surname||''}`;
+
+  function showSection(name) {
+    ['events','create','analytics','qr'].forEach(s => {
+      document.getElementById(`section${s.charAt(0).toUpperCase()+s.slice(1)}`).style.display = s === name ? 'block' : 'none';
+    });
+    document.querySelectorAll('.sidebar-nav a').forEach(a => a.classList.remove('active'));
+    const link = Array.from(document.querySelectorAll('.sidebar-nav a')).find(a => a.getAttribute('onclick')?.includes(`showSection('${name}')`));
+    if (link) link.classList.add('active');
+    if (name === 'events') loadMyEvents();
+  }
+
+  async function loadMyEvents() {
+    try {
+      const res = await api.organizer.events();
+      const events = res.data || [];
+      const container = document.getElementById('myEventsContainer');
+
+      if (events.length === 0) {
+        container.innerHTML = `<div class="empty-state"><div class="empty-state-icon">🎭</div><h3>Henüz etkinliğiniz yok</h3><p>İlk etkinliğinizi oluşturun!</p><button class="btn btn-primary" onclick="showSection('create')">➕ Etkinlik Oluştur</button></div>`;
+        return;
+      }
+
+      container.innerHTML = events.map(e => {
+        const cat = CATEGORY_MAP[e.category] || CATEGORY_MAP.OTHER;
+        const status = STATUS_MAP[e.status] || STATUS_MAP.UPCOMING;
+        return `
+          <div class="glass-card" style="padding:20px 24px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:12px">
+            <div>
+              <div style="display:flex;gap:8px;margin-bottom:6px">
+                <span class="event-card-badge ${cat.class}">${cat.icon} ${cat.label}</span>
+                <span class="event-card-badge ${status.class}">${status.label}</span>
+              </div>
+              <div style="font-weight:700;font-size:1rem">${e.title}</div>
+              <div style="font-size:0.8rem;color:var(--tc-text-muted);margin-top:4px">
+                📅 ${formatDateShort(e.event_date)} &nbsp;|&nbsp; 📍 ${e.venue_name}, ${e.venue_city}
+              </div>
+            </div>
+            <div style="display:flex;gap:8px;flex-shrink:0">
+              <button class="btn btn-primary btn-sm" onclick="showAnalytics(${e.id},'${e.title.replace(/'/g,'`')}')">📊 Analitik</button>
+              <a href="/event-detail.html?id=${e.id}" class="btn btn-ghost btn-sm">Görüntüle</a>
+            </div>
+          </div>
+        `;
+      }).join('');
+    } catch(e) { showToast(e.message,'error'); }
+  }
+
+  async function showAnalytics(eventId, title) {
+    showSection('analytics');
+    document.getElementById('analyticsTitle').textContent = `📊 ${title}`;
+    try {
+      const res = await api.organizer.analytics(eventId);
+      const d = res.data;
+      document.getElementById('analyticsGrid').innerHTML = `
+        <div class="stat-card"><div class="stat-icon">🛒</div><div class="stat-value">${d.total_orders}</div><div class="stat-label">Sipariş</div></div>
+        <div class="stat-card"><div class="stat-icon">🎟️</div><div class="stat-value">${d.total_tickets_sold}</div><div class="stat-label">Satılan Bilet</div></div>
+        <div class="stat-card"><div class="stat-icon">✅</div><div class="stat-value">${d.tickets_used}</div><div class="stat-label">Kullanılan Bilet</div></div>
+        <div class="stat-card"><div class="stat-icon">💰</div><div class="stat-value">${formatPrice(d.total_revenue)}</div><div class="stat-label">Toplam Gelir</div></div>
+      `;
+      document.getElementById('analyticsDetail').innerHTML = `
+        <div class="price-row"><span>Toplam Koltuk</span><strong>${d.total_seats}</strong></div>
+        <div class="price-row"><span>Satılan Bilet</span><strong>${d.total_tickets_sold}</strong></div>
+        <div class="price-row"><span>Doluluk Oranı</span>
+          <div style="display:flex;align-items:center;gap:12px">
+            <div style="width:120px;height:8px;background:var(--tc-border);border-radius:4px;overflow:hidden">
+              <div style="height:100%;width:${d.occupancy_rate}%;background:var(--tc-blue);border-radius:4px;transition:width 1s ease"></div>
+            </div>
+            <strong style="color:var(--tc-blue)">${d.occupancy_rate}%</strong>
+          </div>
+        </div>
+        <div class="price-row total"><span>Toplam Gelir</span><strong>${formatPrice(d.total_revenue)}</strong></div>
+        <div style="margin-top:16px; display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+            <div class="price-row"><span>Bilet Başına Ort. Gelir</span><strong>${formatPrice(d.avg_ticket_price)}</strong></div>
+            <div class="price-row"><span>İlgilenen Kişi Sayısı</span><strong>❤️ ${d.interest_count}</strong></div>
+        </div>
+      `;
+
+      // Render Graph
+      const graph = d.graph || [];
+      const maxVal = Math.max(...graph.map(g => g.count), 1);
+      document.getElementById('salesGraph').innerHTML = graph.map(g => {
+        const height = (g.count / maxVal) * 150;
+        const date = new Date(g.date).toLocaleDateString('tr-TR', {day:'numeric', month:'short'});
+        return `
+            <div class="graph-bar-wrapper">
+                <div class="graph-bar" style="height:${height}px" data-value="${g.count}"></div>
+                <div class="graph-label">${date}</div>
+            </div>
+        `;
+      }).join('');
+    } catch(e) { showToast(e.message,'error'); }
+  }
+
+  async function loadVenues() {
+    try {
+      const res = await api.venues.list();
+      const select = document.getElementById('evVenue');
+      select.innerHTML = `<option value="">Mekan seçiniz...</option>` +
+        res.data.map(v => `<option value="${v.id}">${v.name} — ${v.city}</option>`).join('');
+    } catch(e) { showToast('Mekanlar yüklenemedi', 'error'); }
+  }
+
+  async function createEvent() {
+    const title = document.getElementById('evTitle').value.trim();
+    const desc = document.getElementById('evDesc').value.trim();
+    const cat = document.getElementById('evCategory').value;
+    const venueId = document.getElementById('evVenue').value;
+    const date = document.getElementById('evDate').value;
+    const image = document.getElementById('evImage').value.trim();
+    const price = parseFloat(document.getElementById('evPrice').value);
+
+    if (!title) { showToast('Etkinlik adı zorunludur', 'error'); return; }
+    if (!cat) { showToast('Kategori seçiniz', 'error'); return; }
+    if (!venueId) { showToast('Mekan seçiniz', 'error'); return; }
+    if (!date) { showToast('Tarih seçiniz', 'error'); return; }
+    if (!price || price <= 0) { showToast('Geçerli bir fiyat giriniz', 'error'); return; }
+
+    const btn = document.querySelector('#sectionCreate button.btn-primary');
+    const originalText = btn ? btn.textContent : '✨ Etkinlik Oluştur';
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = '⏱️ Oluşturuluyor...';
+    }
+
+    try {
+      const res = await api.events.create({
+        title, description: desc, category: cat,
+        venue_id: parseInt(venueId),
+        event_date: new Date(date).toISOString(),
+        cover_image: image || null,
+        base_price: price, sectors: []
+      });
+      showToast('Etkinlik başarıyla oluşturuldu! 🎉', 'success');
+      showSection('events');
+      // Reset form
+      document.getElementById('evTitle').value = '';
+      document.getElementById('evDesc').value = '';
+      document.getElementById('evImage').value = '';
+      document.getElementById('evPrice').value = '';
+    } catch(e) { 
+      showToast(e.message, 'error'); 
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = originalText;
+      }
+    }
+  }
+
+  /* ─── QR Scanner ────────────────────────────────────────────── */
+  let html5QrCode = null;
+
+  async function startScanner() {
+    const readerDiv = document.getElementById('qr-reader');
+    const startBtn = document.getElementById('startScannerBtn');
+    const stopBtn = document.getElementById('stopScannerBtn');
+
+    readerDiv.style.display = 'block';
+    startBtn.style.display = 'none';
+    stopBtn.style.display = 'block';
+
+    if (!html5QrCode) {
+      html5QrCode = new Html5Qrcode("qr-reader");
+    }
+
+    const config = { fps: 10, qrbox: { width: 250, height: 250 } };
+
+    try {
+      await html5QrCode.start(
+        { facingMode: "environment" }, 
+        config,
+        (decodedText) => {
+          // Success: Decode QR
+          document.getElementById('qrInput').value = decodedText;
+          verifyQR();
+          // We keep scanning for next ticket unless stopped
+        },
+        (errorMessage) => {
+          // parse error, ignore
+        }
+      );
+    } catch (err) {
+      showToast("Kamera başlatılamadı: " + err, "error");
+      stopScanner();
+    }
+  }
+
+  function stopScanner() {
+    const readerDiv = document.getElementById('qr-reader');
+    const startBtn = document.getElementById('startScannerBtn');
+    const stopBtn = document.getElementById('stopScannerBtn');
+
+    if (html5QrCode && html5QrCode.isScanning) {
+      html5QrCode.stop().then(() => {
+        readerDiv.style.display = 'none';
+        startBtn.style.display = 'block';
+        stopBtn.style.display = 'none';
+      });
+    } else {
+      readerDiv.style.display = 'none';
+      startBtn.style.display = 'block';
+      stopBtn.style.display = 'none';
+    }
+  }
+
+  async function verifyQR() {
+    const qr = document.getElementById('qrInput').value.trim();
+    if (!qr) { showToast('QR kod giriniz', 'error'); return; }
+
+    try {
+      const res = await api.tickets.verify(qr);
+      const resultEl = document.getElementById('verifyResult');
+      resultEl.style.display = 'block';
+
+      if (res.valid) {
+        resultEl.innerHTML = `
+          <div class="glass-card" style="padding:24px;border-color:rgba(107,191,78,0.5)">
+            <div style="text-align:center;margin-bottom:16px">
+              <div style="font-size:3rem">✅</div>
+              <h3 style="color:#6BBF4E">${res.message}</h3>
+            </div>
+            <div class="price-row"><span>Etkinlik</span><strong>${res.event_title}</strong></div>
+            <div class="price-row"><span>Koltuk</span><strong>${res.seat_label}</strong></div>
+            <div class="price-row"><span>Sektör</span><strong>${res.sector_name}</strong></div>
+            <div class="price-row"><span>Bilet Sahibi</span><strong>${res.holder_name}</strong></div>
+          </div>
+        `;
+      } else {
+        resultEl.innerHTML = `
+          <div class="glass-card" style="padding:24px;border-color:rgba(239,68,68,0.5)">
+            <div style="text-align:center">
+              <div style="font-size:3rem">❌</div>
+              <h3 style="color:#f87171">${res.message}</h3>
+            </div>
+          </div>
+        `;
+      }
+      document.getElementById('qrInput').value = '';
+    } catch(e) { showToast(e.message,'error'); }
+  }
+
+  loadMyEvents();
+  loadVenues();
+</script>
+</body>
+</html>

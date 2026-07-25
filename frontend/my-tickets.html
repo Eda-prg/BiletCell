@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Biletlerim — BiletCell</title>
+  <link rel="stylesheet" href="/css/style.css"/>
+  <style>
+    .ticket-status-active { color: #6BBF4E; }
+    .ticket-status-used { color: var(--tc-text-muted); }
+    .ticket-status-cancelled { color: #ef4444; }
+    .order-card { margin-bottom: 24px; }
+    .order-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 20px 24px; cursor: pointer; border-radius: var(--tc-radius);
+      transition: var(--tc-transition);
+    }
+    .order-header:hover { background: rgba(0,160,210,0.05); }
+    .order-tickets { padding: 0 24px 20px; display: flex; flex-direction: column; gap: 16px; }
+    .modal-overlay { position: fixed; }
+  </style>
+</head>
+<body>
+<div id="toast-container" class="toast-container"></div>
+<nav class="navbar" id="navbar"></nav>
+
+<div class="main-content">
+  <div class="section-sm">
+    <div class="container">
+      <div class="page-header">
+        <div class="breadcrumb">
+          <a href="/events.html">Etkinlikler</a>
+          <span class="breadcrumb-sep">›</span>
+          <span>Biletlerim</span>
+        </div>
+        <h1>🎟️ Biletlerim</h1>
+        <p style="color:var(--tc-text-muted)">Tüm sipariş ve biletleriniz</p>
+      </div>
+
+      <!-- Tabs -->
+      <div class="tabs">
+        <button class="tab-btn active" onclick="filterOrders('all', this)">Tümü</button>
+        <button class="tab-btn" onclick="filterOrders('COMPLETED', this)">Aktif</button>
+        <button class="tab-btn" onclick="filterOrders('CANCELLED', this)">İptal</button>
+      </div>
+
+      <div id="ordersContainer">
+        <div class="event-grid" style="grid-template-columns:1fr">
+          ${Array(3).fill(`
+            <div class="glass-card" style="padding:24px">
+              <div class="skeleton" style="height:20px;margin-bottom:12px;width:60%"></div>
+              <div class="skeleton" style="height:16px;margin-bottom:8px;width:40%"></div>
+              <div class="skeleton" style="height:120px;margin-top:16px"></div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+
+      <div id="emptyOrders" class="empty-state" style="display:none">
+        <div class="empty-state-icon">🎟️</div>
+        <h3>Henüz Biletiniz Yok</h3>
+        <p>Etkinlikleri keşfet ve ilk biletini al!</p>
+        <a href="/events.html" class="btn btn-primary">Etkinlikleri Keşfet</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- QR Modal -->
+<div class="modal-overlay" id="qrModal" onclick="if(event.target===this)closeQR()" style="z-index:2000;">
+  <div class="modal-box" style="max-width:440px;position:relative">
+    <button class="modal-close" onclick="closeQR()">✕</button>
+    <div id="qrModalContent"></div>
+  </div>
+</div>
+
+<script src="/js/api.js"></script>
+<script src="/js/auth.js"></script>
+<script>
+  renderNavbar('tickets');
+  if (!authManager.requireAuth()) null;
+
+  let allOrders = [];
+  let currentFilter = 'all';
+
+  async function loadOrders() {
+    try {
+      const res = await api.orders.me();
+      allOrders = res.data || [];
+      renderOrders();
+    } catch(e) {
+      document.getElementById('ordersContainer').innerHTML = `
+        <div class="error-state">
+          <div style="font-size:2rem">⚠️</div>
+          <p>${e.message}</p>
+          <button class="btn btn-primary" onclick="loadOrders()">Tekrar Dene</button>
+        </div>
+      `;
+    }
+  }
+
+  function filterOrders(filter, el) {
+    currentFilter = filter;
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    el.classList.add('active');
+    renderOrders();
+  }
+
+  function renderOrders() {
+    let orders = allOrders;
+    if (currentFilter !== 'all') orders = allOrders.filter(o => o.status === currentFilter);
+
+    const container = document.getElementById('ordersContainer');
+    const empty = document.getElementById('emptyOrders');
+
+    if (orders.length === 0) {
+      container.innerHTML = '';
+      empty.style.display = 'block';
+      return;
+    }
+    empty.style.display = 'none';
+
+    container.innerHTML = orders.map(order => {
+      const date = new Date(order.event_date);
+      const statusColor = { COMPLETED: '#6BBF4E', CANCELLED: '#ef4444', PENDING: '#fbbf24' };
+      const statusLabel = { COMPLETED: '✅ Tamamlandı', CANCELLED: '❌ İptal', PENDING: '⏳ Bekliyor' };
+      const canCancel = order.status === 'COMPLETED' && new Date(order.event_date) > new Date(Date.now() + 86400000);
+
+      return `
+        <div class="glass-card order-card animate-fade-in">
+          <div class="order-header" onclick="toggleOrder('order${order.id}')">
+            <div>
+              <div style="font-size:1rem;font-weight:700;margin-bottom:4px">${order.event_title}</div>
+              <div style="font-size:0.8rem;color:var(--tc-text-muted)">
+                📅 ${date.toLocaleDateString('tr-TR',{day:'numeric',month:'short',year:'numeric'})} ${date.toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'})} &nbsp;|&nbsp;
+                📍 ${order.venue_name}, ${order.venue_city}
+              </div>
+              <div style="margin-top:6px;font-size:0.8rem">
+                <span style="color:${statusColor[order.status]};font-weight:600">${statusLabel[order.status]}</span>
+                &nbsp;|&nbsp;
+                <span style="color:var(--tc-yellow);font-weight:600">${formatPrice(order.final_amount)}</span>
+                ${order.discount_amount > 0 ? `<span class="discount-badge" style="margin-left:8px">-%10 Turkcell</span>` : ''}
+              </div>
+            </div>
+            <div style="display:flex;gap:12px;align-items:center;flex-shrink:0;flex-wrap:wrap;justify-content:flex-end">
+              ${canCancel 
+                ? `<button class="btn btn-danger btn-sm" onclick="event.stopPropagation();cancelOrder(${order.id})">İptal Et</button>` 
+                : order.status === 'COMPLETED' 
+                  ? `<span style="font-size:0.7rem;color:#f87171;font-weight:600;max-width:120px;text-align:right">Etkinliğe 24 saatten az kaldığı için iptal edilemez</span>`
+                  : ''
+              }
+              <span style="color:var(--tc-text-muted)">▼</span>
+            </div>
+          </div>
+
+          <div id="order${order.id}" style="display:none">
+            <div class="order-tickets">
+              ${order.tickets.map(t => `
+                <div class="ticket-card" style="border-radius:16px">
+                  <div class="ticket-header">
+                    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+                      <div>
+                        <div style="font-size:0.75rem;opacity:0.8">Bilet #${t.id}</div>
+                        <div style="font-weight:700">${order.event_title}</div>
+                      </div>
+                      <span class="ticket-status-${t.status.toLowerCase()}" style="font-weight:700;font-size:0.85rem">
+                        ${t.status === 'ACTIVE' ? '✅ Aktif' : t.status === 'USED' ? '📌 Kullanıldı' : '❌ İptal'}
+                      </span>
+                    </div>
+                  </div>
+                  <div class="ticket-divider" style="margin:0 24px"></div>
+                  <div class="ticket-body">
+                    <div class="ticket-qr" onclick="showQR('${t.qr_code}','${t.qr_image_base64}','${order.event_title}','${t.seat_label}','${t.sector_name}')" style="cursor:pointer;width:110px;height:110px">
+                      ${t.qr_image_base64 ? `<img src="${t.qr_image_base64}" alt="QR Code"/>` : `
+                        <div style="display:flex;align-items:center;justify-content:center;height:100%;color:var(--tc-text-muted);font-size:2rem">📷</div>
+                      `}
+                    </div>
+                    <div class="ticket-info">
+                      <div class="ticket-info-row">
+                        <span class="ticket-info-label">Koltuk</span>
+                        <span class="ticket-info-value">${t.seat_label}</span>
+                      </div>
+                      <div class="ticket-info-row">
+                        <span class="ticket-info-label">Sektör</span>
+                        <span class="ticket-info-value">${t.sector_name}</span>
+                      </div>
+                      <div class="ticket-info-row">
+                        <span class="ticket-info-label">Ücret</span>
+                        <span class="ticket-info-value" style="color:var(--tc-yellow)">${formatPrice(t.price)}</span>
+                      </div>
+                      <button class="btn btn-ghost btn-sm" style="margin-top:8px" onclick="showQR('${t.qr_code}','${t.qr_image_base64}','${order.event_title}','${t.seat_label}','${t.sector_name}')">
+                        🔍 QR Kodu Büyüt
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    // Auto-expand first order
+    if (orders.length > 0) {
+      const firstOrder = document.getElementById(`order${orders[0].id}`);
+      if (firstOrder) firstOrder.style.display = 'block';
+    }
+  }
+
+  function toggleOrder(id) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.style.display = el.style.display === 'none' ? 'block' : 'none';
+  }
+
+  function showQR(qrCode, qrBase64, eventTitle, seatLabel, sectorName) {
+    const modal = document.getElementById('qrModal');
+    document.getElementById('qrModalContent').innerHTML = `
+      <div style="text-align:center">
+        <div style="font-size:1.5rem;font-weight:700;margin-bottom:4px">${eventTitle}</div>
+        <p style="color:var(--tc-text-muted);margin-bottom:24px">💺 ${seatLabel} — ${sectorName}</p>
+        <div style="display:flex;justify-content:center;margin-bottom:20px">
+          <div style="background:white;padding:16px;border-radius:16px;width:250px;height:250px">
+            ${qrBase64 ? `<img src="${qrBase64}" style="width:100%;height:100%" alt="QR"/>` : `<div style="display:flex;align-items:center;justify-content:center;height:100%;font-size:4rem">🔲</div>`}
+          </div>
+        </div>
+        <div style="font-family:'Courier New',monospace;font-size:0.75rem;color:var(--tc-text-muted);word-break:break-all;padding:10px;background:rgba(0,0,0,0.2);border-radius:8px">
+          ${qrCode}
+        </div>
+        <p style="font-size:0.8rem;color:var(--tc-text-muted);margin-top:12px">
+          Bu QR kodu etkinlik girişinde okutunuz
+        </p>
+      </div>
+    `;
+    modal.classList.add('active');
+  }
+  function closeQR() { document.getElementById('qrModal').classList.remove('active'); }
+
+  async function cancelOrder(orderId) {
+    if (!confirm('Bu siparişi iptal etmek istediğinizden emin misiniz?')) return;
+    try {
+      await api.orders.cancel(orderId);
+      showToast('Sipariş iptal edildi', 'success');
+      loadOrders();
+    } catch(e) {
+      showToast(e.message, 'error');
+    }
+  }
+
+  loadOrders();
+</script>
+</body>
+</html>

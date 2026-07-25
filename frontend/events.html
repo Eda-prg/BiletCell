@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="description" content="BiletCell — Etkinlikleri keşfet, filtrele ve biletini hemen al."/>
+  <title>Etkinlikler — BiletCell</title>
+  <link rel="stylesheet" href="/css/style.css"/>
+  <style>
+    .events-hero {
+      padding: 80px 0 40px;
+      background: linear-gradient(180deg, var(--tc-dark-2) 0%, var(--tc-dark) 100%);
+      border-bottom: 1px solid var(--tc-border);
+    }
+    .search-bar-big {
+      display: flex; gap: 12px;
+      background: var(--tc-glass);
+      border: 1px solid var(--tc-border);
+      border-radius: var(--tc-radius);
+      padding: 8px 8px 8px 20px;
+      align-items: center;
+      max-width: 700px; margin: 0 auto 32px;
+      backdrop-filter: blur(20px);
+    }
+    .search-bar-big input {
+      flex: 1; background: none; border: none;
+      color: white; font-family: inherit; font-size: 1rem;
+      outline: none;
+    }
+    .search-bar-big input::placeholder { color: var(--tc-text-muted); }
+    .results-header {
+      display: flex; align-items: center;
+      justify-content: space-between; margin-bottom: 24px;
+      flex-wrap: wrap; gap: 12px;
+    }
+  </style>
+</head>
+<body>
+<div id="toast-container" class="toast-container"></div>
+<nav class="navbar" id="navbar"></nav>
+
+<div class="main-content">
+  <!-- Hero Search -->
+  <div class="events-hero">
+    <div class="container">
+      <h1 style="text-align:center;margin-bottom:8px">Etkinlikleri Keşfet</h1>
+      <p style="text-align:center;color:var(--tc-text-muted);margin-bottom:28px">
+        Türkiye'nin en iyi konserleri, tiyatroları, spor etkinlikleri ve daha fazlası
+      </p>
+      <div class="search-bar-big">
+        <span style="font-size:1.2rem">🔍</span>
+        <input type="text" id="searchInput" placeholder="Etkinlik, sanatçı veya mekan ara..." oninput="handleSearch()"/>
+        <button class="btn btn-primary" onclick="applyFilters()">Ara</button>
+      </div>
+      <!-- Category Pills -->
+      <div class="category-pills" style="justify-content:center" id="categoryPills">
+        <button class="category-pill active" data-cat="" onclick="setCat(this,'')">🎟️ Tümü</button>
+        <button class="category-pill" data-cat="CONCERT" onclick="setCat(this,'CONCERT')">🎵 Konser</button>
+        <button class="category-pill" data-cat="THEATRE" onclick="setCat(this,'THEATRE')">🎭 Tiyatro</button>
+        <button class="category-pill" data-cat="SPORTS" onclick="setCat(this,'SPORTS')">⚽ Spor</button>
+        <button class="category-pill" data-cat="FESTIVAL" onclick="setCat(this,'FESTIVAL')">🎪 Festival</button>
+        <button class="category-pill" data-cat="STANDUP" onclick="setCat(this,'STANDUP')">🎤 Stand-up</button>
+        <button class="category-pill" data-cat="CONFERENCE" onclick="setCat(this,'CONFERENCE')">💼 Konferans</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Filters + Results -->
+  <div class="section-sm">
+    <div class="container">
+      <!-- Filter Bar -->
+      <div class="filter-bar" style="margin-bottom:32px">
+        <div class="form-group">
+          <label class="form-label">Şehir</label>
+          <select class="form-control" id="cityFilter" onchange="applyFilters()">
+            <option value="">Tüm Şehirler</option>
+            <option value="İstanbul">İstanbul</option>
+            <option value="Ankara">Ankara</option>
+            <option value="İzmir">İzmir</option>
+            <option value="Diyarbakır">Diyarbakır</option>
+            <option value="Erzurum">Erzurum</option>
+            <option value="Trabzon">Trabzon</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Tarih (Başlangıç)</label>
+          <input type="date" class="form-control" id="dateFrom" onchange="applyFilters()"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Tarih (Bitiş)</label>
+          <input type="date" class="form-control" id="dateTo" onchange="applyFilters()"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Min. Fiyat (₺)</label>
+          <input type="number" class="form-control" id="minPrice" placeholder="0" onchange="applyFilters()"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Max. Fiyat (₺)</label>
+          <input type="number" class="form-control" id="maxPrice" placeholder="10000" onchange="applyFilters()"/>
+        </div>
+        <button class="btn btn-ghost btn-sm" onclick="clearFilters()">🗑️ Temizle</button>
+      </div>
+
+      <!-- Results -->
+      <div class="results-header">
+        <div>
+          <span id="resultsCount" style="font-weight:700;color:var(--tc-blue)">0</span>
+          <span style="color:var(--tc-text-muted)"> etkinlik bulundu</span>
+        </div>
+        <select class="form-control" style="width:auto" id="sortFilter" onchange="applyFilters()">
+          <option value="date">Tarihe Göre</option>
+          <option value="price_asc">Fiyat (Düşük → Yüksek)</option>
+          <option value="price_desc">Fiyat (Yüksek → Düşük)</option>
+        </select>
+      </div>
+
+      <!-- Event Grid -->
+      <div id="eventsGrid" class="event-grid">
+        <!-- Skeleton -->
+        ${Array(6).fill(`
+          <div class="glass-card" style="overflow:hidden">
+            <div class="skeleton" style="height:200px"></div>
+            <div style="padding:20px">
+              <div class="skeleton" style="height:20px;margin-bottom:12px"></div>
+              <div class="skeleton" style="height:14px;margin-bottom:8px;width:70%"></div>
+              <div class="skeleton" style="height:14px;width:50%"></div>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+
+      <!-- Empty State -->
+      <div id="emptyState" class="empty-state" style="display:none">
+        <div class="empty-state-icon">🔍</div>
+        <h3>Etkinlik Bulunamadı</h3>
+        <p>Arama kriterlerinize uygun etkinlik bulunmadı. Filtreleri değiştirmeyi deneyin.</p>
+        <button class="btn btn-primary" onclick="clearFilters()">Filtreleri Temizle</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer class="footer">
+  <div class="container">
+    <div class="footer-brand">Bilet<span>Cell</span></div>
+    <p>Turkcell CodeNight 2026 | © 2026 BiletCell</p>
+  </div>
+</footer>
+
+<script src="/js/api.js"></script>
+<script src="/js/auth.js"></script>
+<script>
+  renderNavbar('events');
+
+  let allEvents = [];
+  let activeCategory = '';
+  let searchTimeout = null;
+
+  // Check URL params for category
+  const urlParams = new URLSearchParams(window.location.search);
+  if (urlParams.get('category')) {
+    activeCategory = urlParams.get('category');
+    document.querySelectorAll('.category-pill').forEach(p => {
+      p.classList.toggle('active', p.dataset.cat === activeCategory);
+    });
+  }
+
+  async function loadEvents() {
+    try {
+      const params = buildParams();
+      const res = await api.events.list(params);
+      allEvents = res.data || [];
+      renderEvents(allEvents);
+    } catch (e) {
+      document.getElementById('eventsGrid').innerHTML = `
+        <div class="error-state" style="grid-column:1/-1">
+          <div style="font-size:2rem;margin-bottom:12px">⚠️</div>
+          <h3>Yüklenirken hata oluştu</h3>
+          <p style="margin-bottom:20px">${e.message}</p>
+          <button class="btn btn-primary" onclick="loadEvents()">Tekrar Dene</button>
+        </div>
+      `;
+    }
+  }
+
+  function buildParams() {
+    const p = {};
+    if (activeCategory) p.category = activeCategory;
+    const city = document.getElementById('cityFilter').value;
+    if (city) p.city = city;
+    const from = document.getElementById('dateFrom').value;
+    if (from) p.date_from = from;
+    const to = document.getElementById('dateTo').value;
+    if (to) p.date_to = to;
+    const minP = document.getElementById('minPrice').value;
+    if (minP) p.min_price = minP;
+    const maxP = document.getElementById('maxPrice').value;
+    if (maxP) p.max_price = maxP;
+    const search = document.getElementById('searchInput').value.trim();
+    if (search) p.search = search;
+    return p;
+  }
+
+  function renderEvents(events) {
+    const sort = document.getElementById('sortFilter').value;
+    let sorted = [...events];
+    if (sort === 'price_asc') sorted.sort((a,b) => a.min_price - b.min_price);
+    if (sort === 'price_desc') sorted.sort((a,b) => b.max_price - a.max_price);
+
+    document.getElementById('resultsCount').textContent = sorted.length;
+    const grid = document.getElementById('eventsGrid');
+    const empty = document.getElementById('emptyState');
+
+    if (sorted.length === 0) {
+      grid.innerHTML = '';
+      empty.style.display = 'block';
+      return;
+    }
+    empty.style.display = 'none';
+
+    grid.innerHTML = sorted.map(e => {
+      const cat = CATEGORY_MAP[e.category] || CATEGORY_MAP.OTHER;
+      const status = STATUS_MAP[e.status] || STATUS_MAP.UPCOMING;
+      const date = new Date(e.event_date);
+      const dateStr = date.toLocaleDateString('tr-TR', { day:'numeric', month:'short', year:'numeric' });
+      const timeStr = date.toLocaleTimeString('tr-TR', { hour:'2-digit', minute:'2-digit' });
+
+      return `
+        <a href="/event-detail.html?id=${e.id}" class="event-card animate-fade-in">
+          <div class="event-card-image" style="position:relative">
+            <img src="${e.cover_image || 'https://images.unsplash.com/photo-1540039155733-5bb30b53aa14?w=400'}"
+                 alt="${e.title}" loading="lazy" onerror="this.src='https://via.placeholder.com/400x200/0F2040/00A0D2?text=BiletCell'"/>
+            <span class="event-card-badge ${cat.class}" style="position:absolute;top:12px;left:12px">${cat.icon} ${cat.label}</span>
+            <span class="event-card-badge ${status.class}" style="position:absolute;top:12px;right:12px">${status.label}</span>
+          </div>
+          <div class="event-card-body">
+            <div class="event-card-title">${e.title}</div>
+            <div class="event-card-meta">
+              <div class="event-meta-item"><span class="icon">📅</span>${dateStr} ${timeStr}</div>
+              <div class="event-meta-item"><span class="icon">📍</span>${e.venue?.name || ''}, ${e.venue?.city || ''}</div>
+            </div>
+            <div class="event-card-footer">
+              <div>
+                <div class="event-price-from">itibaren</div>
+                <div class="event-price">${formatPrice(e.min_price)}</div>
+              </div>
+              <span class="btn btn-primary btn-sm">Bilet Al →</span>
+            </div>
+          </div>
+        </a>
+      `;
+    }).join('');
+  }
+
+  function setCat(el, cat) {
+    activeCategory = cat;
+    document.querySelectorAll('.category-pill').forEach(p => p.classList.remove('active'));
+    el.classList.add('active');
+    loadEvents();
+  }
+
+  function applyFilters() { loadEvents(); }
+
+  function handleSearch() {
+    clearTimeout(searchTimeout);
+    searchTimeout = setTimeout(() => loadEvents(), 400);
+  }
+
+  function clearFilters() {
+    activeCategory = '';
+    document.getElementById('searchInput').value = '';
+    document.getElementById('cityFilter').value = '';
+    document.getElementById('dateFrom').value = '';
+    document.getElementById('dateTo').value = '';
+    document.getElementById('minPrice').value = '';
+    document.getElementById('maxPrice').value = '';
+    document.querySelectorAll('.category-pill').forEach(p => p.classList.remove('active'));
+    document.querySelector('.category-pill').classList.add('active');
+    loadEvents();
+  }
+
+  loadEvents();
+</script>
+</body>
+</html>

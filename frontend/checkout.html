@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Ödeme — BiletCell</title>
+  <link rel="stylesheet" href="/css/style.css"/>
+  <style>
+    .card-input { letter-spacing: 3px; font-family:'Courier New',monospace; font-size:1rem; }
+    .payment-methods { display: flex; gap: 10px; margin-bottom: 20px; }
+    .pay-method {
+      flex: 1; padding: 12px; border-radius: 10px;
+      border: 2px solid var(--tc-border);
+      background: transparent; cursor: pointer;
+      text-align: center; font-family: inherit;
+      transition: var(--tc-transition); color: var(--tc-text);
+    }
+    .pay-method.active { border-color: var(--tc-blue); background: rgba(0,160,210,0.1); }
+    .success-screen, .failed-screen { text-align: center; padding: 48px 24px; }
+    .success-icon, .failed-icon { font-size: 5rem; margin-bottom: 20px; animation: fadeIn 0.5s ease; }
+    .test-cards {
+      background: rgba(255,224,0,0.08);
+      border: 1px solid rgba(255,224,0,0.2);
+      border-radius: 10px; padding: 14px 16px; margin-bottom: 20px;
+      font-size: 0.8rem;
+    }
+    .test-card-btn {
+      display: inline-block; padding: 4px 10px; border-radius: 6px;
+      background: rgba(0,160,210,0.15); border: 1px solid rgba(0,160,210,0.3);
+      color: var(--tc-blue); font-size: 0.75rem; cursor: pointer;
+      margin-top: 6px; margin-right: 6px; font-family: 'Courier New', monospace;
+    }
+  </style>
+</head>
+<body>
+<div id="toast-container" class="toast-container"></div>
+<nav class="navbar" id="navbar"></nav>
+
+<div class="main-content">
+  <div class="section-sm">
+    <div class="container">
+      <!-- Progress Steps -->
+      <div class="progress-steps" style="max-width:600px;margin:0 auto 40px">
+        <div class="step done">
+          <div class="step-dot">✓</div>
+          <div class="step-label">Koltuk Seçimi</div>
+        </div>
+        <div class="step-line done"></div>
+        <div class="step done">
+          <div class="step-dot">✓</div>
+          <div class="step-label">Sipariş</div>
+        </div>
+        <div class="step-line done"></div>
+        <div class="step active">
+          <div class="step-dot">3</div>
+          <div class="step-label">Ödeme</div>
+        </div>
+        <div class="step-line"></div>
+        <div class="step" id="step4">
+          <div class="step-dot">4</div>
+          <div class="step-label">Bilet</div>
+        </div>
+      </div>
+
+      <!-- Main Content -->
+      <div id="checkoutContent">
+        <div class="checkout-layout">
+          <!-- Payment Form -->
+          <div>
+            <div class="glass-card" style="padding:32px">
+              <div style="display:flex;align-items:center;gap:12px;margin-bottom:24px">
+                <div style="width:40px;height:40px;background:linear-gradient(135deg,#00A0D2,#005F8E);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.2rem">💳</div>
+                <div>
+                  <h2 style="font-size:1.3rem">Paycell ile Ödeme</h2>
+                  <p style="color:var(--tc-text-muted);font-size:0.8rem">Güvenli ödeme altyapısı</p>
+                </div>
+              </div>
+
+              <!-- Test Cards Info -->
+              <div class="test-cards">
+                <div style="font-weight:600;color:var(--tc-yellow);margin-bottom:6px">🧪 Test Kartları (Simülasyon)</div>
+                <div style="color:var(--tc-text-muted)">
+                  ✅ Başarılı:
+                  <span class="test-card-btn" onclick="fillCard('4242424242424242')">4242 4242 4242 4242</span>
+                </div>
+                <div style="color:var(--tc-text-muted);margin-top:4px">
+                  ❌ Başarısız:
+                  <span class="test-card-btn" onclick="fillCard('4000000000000002')">4000 0000 0000 0002</span>
+                </div>
+              </div>
+
+              <!-- Virtual Card Display -->
+              <div class="card-display" id="cardPreview">
+                <div class="card-chip"></div>
+                <div class="card-number-display" id="cardNumDisplay">•••• •••• •••• ••••</div>
+                <div class="card-bottom">
+                  <div>
+                    <div class="card-label">Kart Sahibi</div>
+                    <div class="card-value" id="cardHolderDisplay">AD SOYAD</div>
+                  </div>
+                  <div>
+                    <div class="card-label">Son Kullanım</div>
+                    <div class="card-value" id="cardExpiryDisplay">MM/YY</div>
+                  </div>
+                  <div class="paycell-logo">
+                    <span style="color:#FFE000">Pay</span><span style="color:#00A0D2">cell</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Card Form -->
+              <div class="form-group">
+                <label class="form-label">Kart Numarası</label>
+                <input type="text" class="form-control card-input" id="cardNumber"
+                       placeholder="0000 0000 0000 0000" maxlength="19"
+                       oninput="formatCardNumber(this)" onkeyup="updateCardPreview()"/>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Kart Üzerindeki Ad Soyad</label>
+                <input type="text" class="form-control" id="cardHolder"
+                       placeholder="AD SOYAD" oninput="updateCardPreview()" style="text-transform:uppercase"/>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px">
+                <div class="form-group" style="margin-bottom:0">
+                  <label class="form-label">Ay</label>
+                  <select class="form-control" id="expMonth" onchange="updateCardPreview()">
+                    <option value="">MM</option>
+                    <option value="01">01</option>
+                    <option value="02">02</option>
+                    <option value="03">03</option>
+                    <option value="04">04</option>
+                    <option value="05">05</option>
+                    <option value="06">06</option>
+                    <option value="07">07</option>
+                    <option value="08">08</option>
+                    <option value="09">09</option>
+                    <option value="10">10</option>
+                    <option value="11">11</option>
+                    <option value="12">12</option>
+                  </select>
+                </div>
+                <div class="form-group" style="margin-bottom:0">
+                  <label class="form-label">Yıl</label>
+                  <select class="form-control" id="expYear" onchange="updateCardPreview()">
+                    <option value="">YY</option>
+                    <option value="26">26</option>
+                    <option value="27">27</option>
+                    <option value="28">28</option>
+                    <option value="29">29</option>
+                    <option value="30">30</option>
+                    <option value="31">31</option>
+                    <option value="32">32</option>
+                    <option value="33">33</option>
+                    <option value="34">34</option>
+                    <option value="35">35</option>
+                  </select>
+                </div>
+                <div class="form-group" style="margin-bottom:0">
+                  <label class="form-label">CVV</label>
+                  <input type="password" class="form-control" id="cvv" placeholder="•••" maxlength="3"/>
+                </div>
+              </div>
+
+              <div id="turkcellDiscount" style="display:none;margin-top:20px;padding:14px;background:rgba(107,191,78,0.1);border:1px solid rgba(107,191,78,0.3);border-radius:10px">
+                <div style="display:flex;align-items:center;gap:10px">
+                  <span style="font-size:1.5rem">🎁</span>
+                  <div>
+                    <div style="font-weight:600;color:#6BBF4E">Turkcell Abone İndirimi Uygulandı!</div>
+                    <div style="font-size:0.8rem;color:var(--tc-text-muted)">%10 indirim otomatik olarak uygulandı</div>
+                  </div>
+                  <span class="discount-badge" style="margin-left:auto" id="discountAmount">-₺0</span>
+                </div>
+              </div>
+
+              <button class="btn btn-yellow btn-block btn-lg" style="margin-top:24px" onclick="processPayment()" id="payBtn">
+                🔒 Güvenli Ödeme Yap
+              </button>
+              <p style="text-align:center;font-size:0.75rem;color:var(--tc-text-muted);margin-top:8px">
+                256-bit SSL şifreleme ile korunmaktadır
+              </p>
+            </div>
+          </div>
+
+          <!-- Order Summary -->
+          <div class="order-summary">
+            <div class="glass-card" style="padding:24px">
+              <h3 style="margin-bottom:20px">📋 Sipariş Özeti</h3>
+              <div id="orderSummaryContent">
+                <div class="skeleton" style="height:16px;margin-bottom:10px"></div>
+                <div class="skeleton" style="height:16px;margin-bottom:10px;width:70%"></div>
+              </div>
+            </div>
+
+            <!-- Lock Timer -->
+            <div style="margin-top:16px" id="timerContainer">
+              <div class="lock-timer">
+                ⏱️ Rezervasyon süresi: <span id="timerDisplay">5:00</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="/js/api.js"></script>
+<script src="/js/auth.js"></script>
+<script>
+  renderNavbar();
+  if (!authManager.isLoggedIn()) window.location.href = '/index.html';
+
+  const checkoutData = storage.get('checkout_data');
+  if (!checkoutData) { showToast('Geçersiz oturum', 'error'); setTimeout(() => window.location.href = '/events.html', 1500); }
+
+  const user = authManager.getUser();
+  let orderId = null;
+  let lockTimer = null;
+
+  async function init() {
+    // Create order first
+    try {
+      const res = await api.orders.create({
+        event_id: checkoutData.event.id,
+        seat_ids: checkoutData.seats.map(s => s.id)
+      });
+      orderId = res.data.order_id;
+      renderSummary(res.data);
+      startLockTimer();
+      if (user.is_turkcell_subscriber) {
+        document.getElementById('turkcellDiscount').style.display = 'block';
+        document.getElementById('discountAmount').textContent = `-${formatPrice(res.data.discount_amount)}`;
+      }
+    } catch(e) {
+      showToast(e.message, 'error');
+      setTimeout(() => window.location.href = '/events.html', 2000);
+    }
+
+    // Pre-fill holder name
+    if (user) document.getElementById('cardHolder').value = `${user.name} ${user.surname||''}`.trim().toUpperCase();
+    updateCardPreview();
+  }
+
+  function renderSummary(orderData) {
+    const ev = checkoutData.event;
+    const date = new Date(ev.event_date);
+    document.getElementById('orderSummaryContent').innerHTML = `
+      <div style="margin-bottom:16px">
+        <div style="font-weight:700;margin-bottom:4px">${ev.title}</div>
+        <div style="font-size:0.8rem;color:var(--tc-text-muted)">
+          📅 ${date.toLocaleDateString('tr-TR',{day:'numeric',month:'short',year:'numeric'})} ${date.toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'})}
+        </div>
+        <div style="font-size:0.8rem;color:var(--tc-text-muted)">📍 ${ev.venue?.name}, ${ev.venue?.city}</div>
+      </div>
+      ${checkoutData.seats.map(s => `
+        <div class="price-row">
+          <span>💺 ${s.label} <small style="color:var(--tc-text-muted)">(${s.sector_name})</small></span>
+          <span>${formatPrice(s.price)}</span>
+        </div>
+      `).join('')}
+      ${orderData.discount_amount > 0 ? `
+        <div class="price-row" style="color:#6BBF4E">
+          <span>🎁 Turkcell İndirimi (%10)</span>
+          <span>-${formatPrice(orderData.discount_amount)}</span>
+        </div>
+      ` : ''}
+      <div class="price-row total">
+        <span>Toplam</span>
+        <span>${formatPrice(orderData.final_amount)}</span>
+      </div>
+    `;
+  }
+
+  function startLockTimer() {
+    const expiry = new Date(checkoutData.locked_until);
+    const display = document.getElementById('timerDisplay');
+    const container = document.getElementById('timerContainer');
+    lockTimer = setInterval(() => {
+      const diff = Math.max(0, Math.floor((expiry - new Date()) / 1000));
+      const m = Math.floor(diff / 60);
+      const s = diff % 60;
+      if (display) display.textContent = `${m}:${s.toString().padStart(2,'0')}`;
+      if (diff < 60 && container) container.querySelector('.lock-timer').classList.add('urgent');
+      if (diff === 0) {
+        clearInterval(lockTimer);
+        showToast('Rezervasyon süresi doldu! Tekrar koltuk seçin.', 'error');
+        setTimeout(() => window.location.href = `/event-detail.html?id=${checkoutData.event.id}`, 2000);
+      }
+    }, 1000);
+  }
+
+  function formatCardNumber(input) {
+    let v = input.value.replace(/\D/g, '').substring(0, 16);
+    input.value = v.replace(/(.{4})/g, '$1 ').trim();
+    updateCardPreview();
+  }
+
+  function fillCard(num) {
+    const formatted = num.replace(/(.{4})/g, '$1 ').trim();
+    document.getElementById('cardNumber').value = formatted;
+    document.getElementById('expMonth').value = '12';
+    document.getElementById('expYear').value = '28';
+    document.getElementById('cvv').value = '123';
+    updateCardPreview();
+    showToast('Test kartı dolduruldu!', 'info');
+  }
+
+  function updateCardPreview() {
+    const num = document.getElementById('cardNumber').value || '•••• •••• •••• ••••';
+    const holder = document.getElementById('cardHolder').value || 'AD SOYAD';
+    const month = document.getElementById('expMonth').value || 'MM';
+    const year = document.getElementById('expYear').value || 'YY';
+    document.getElementById('cardNumDisplay').textContent = num.padEnd(19, '•').replace(/(\d{4})/g, '$1 ').trim();
+    document.getElementById('cardHolderDisplay').textContent = holder.toUpperCase();
+    document.getElementById('cardExpiryDisplay').textContent = `${month}/${year}`;
+  }
+
+  async function processPayment() {
+    if (!orderId) { showToast('Sipariş bulunamadı', 'error'); return; }
+
+    const cardNum = document.getElementById('cardNumber').value.replace(/\s/g, '');
+    const holder = document.getElementById('cardHolder').value;
+    const month = document.getElementById('expMonth').value;
+    const year = document.getElementById('expYear').value;
+    const cvv = document.getElementById('cvv').value;
+
+    if (!cardNum || cardNum.length < 16) { showToast('Geçerli kart numarası giriniz', 'error'); return; }
+    if (!holder) { showToast('Kart sahibi adını giriniz', 'error'); return; }
+    if (!month || month === 'MM' || !year || year === 'YY') { showToast('Kartın son kullanım tarihini (Ay/Yıl) giriniz', 'error'); return; }
+    if (!cvv || cvv.length < 3) { showToast('CVV kodunu giriniz', 'error'); return; }
+
+    const btn = document.getElementById('payBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<div class="spinner" style="width:20px;height:20px;border-width:2px;margin:0 auto"></div> İşleniyor...';
+
+    try {
+      const res = await api.payments.process({
+        order_id: orderId,
+        card_number: cardNum,
+        card_holder: holder,
+        expiry_month: month,
+        expiry_year: year,
+        cvv
+      });
+      clearInterval(lockTimer);
+      storage.clear('checkout_data');
+      showSuccessScreen(res);
+    } catch(e) {
+      showFailedScreen(e.message);
+    }
+  }
+
+  function showSuccessScreen(res) {
+    document.getElementById('checkoutContent').innerHTML = `
+      <div style="max-width:600px;margin:0 auto">
+        <div class="glass-card" style="padding:48px;text-align:center">
+          <div style="font-size:5rem;margin-bottom:20px;animation:fadeIn 0.5s ease">🎉</div>
+          <h2 style="font-size:2rem;margin-bottom:8px;color:var(--tc-green)">Ödeme Başarılı!</h2>
+          <p style="color:var(--tc-text-muted);margin-bottom:8px">Biletleriniz oluşturuldu</p>
+          <div style="padding:12px;background:rgba(107,191,78,0.1);border:1px solid rgba(107,191,78,0.3);border-radius:8px;margin:20px 0;font-family:'Courier New',monospace;font-size:0.8rem;color:#6BBF4E">
+            İşlem No: ${res.transaction_id}
+          </div>
+          <p style="color:var(--tc-text-muted);font-size:0.9rem;margin-bottom:32px">
+            💳 ${res.masked_card} kartından <strong style="color:var(--tc-yellow)">${formatPrice(res.amount)}</strong> tahsil edildi
+          </p>
+          <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
+            <a href="/my-tickets.html" class="btn btn-primary btn-lg">🎟️ Biletlerimi Gör</a>
+            <a href="/events.html" class="btn btn-ghost">Etkinliklere Dön</a>
+          </div>
+        </div>
+      </div>
+    `;
+    document.querySelector('.step:last-child .step-dot').textContent = '✓';
+    document.querySelector('.step:last-child').classList.add('done');
+  }
+
+  function showFailedScreen(message) {
+    const btn = document.getElementById('payBtn');
+    btn.disabled = false;
+    btn.innerHTML = '🔒 Güvenli Ödeme Yap';
+    showToast(`❌ Ödeme başarısız: ${message}`, 'error');
+  }
+
+  init();
+</script>
+</body>
+</html>

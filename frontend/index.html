@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="description" content="BiletCell — Turkcell'in etkinlik biletleme platformu. Konser, tiyatro, spor ve daha fazlası için biletini şimdi al."/>
+  <title>BiletCell — Kodla Biletini Kes!</title>
+  <link rel="stylesheet" href="/css/style.css"/>
+  <style>
+    .hero-content { text-align: center; position: relative; z-index: 1; max-width: 700px; padding: 0 24px; }
+    .hero-eyebrow {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 6px 16px; border-radius: 100px;
+      background: rgba(0,160,210,0.15); border: 1px solid rgba(0,160,210,0.3);
+      font-size: 0.8rem; font-weight: 600; color: var(--tc-blue);
+      margin-bottom: 24px; animation: fadeIn 0.6s ease;
+    }
+    .hero-title { font-size: clamp(2.5rem,6vw,4.5rem); font-weight: 900; line-height: 1.1; margin-bottom: 20px; animation: fadeIn 0.6s 0.2s ease both; }
+    .hero-sub { font-size: 1.1rem; color: var(--tc-text-muted); margin-bottom: 40px; animation: fadeIn 0.6s 0.4s ease both; max-width: 500px; margin-left: auto; margin-right: auto; }
+    .hero-actions { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; animation: fadeIn 0.6s 0.6s ease both; margin-bottom: 60px; }
+    .hero-stats {
+      display: flex; gap: 40px; justify-content: center; flex-wrap: wrap;
+      animation: fadeIn 0.6s 0.8s ease both;
+    }
+    .hero-stat { text-align: center; }
+    .hero-stat-value { font-size: 2rem; font-weight: 900; color: var(--tc-blue); }
+    .hero-stat-label { font-size: 0.8rem; color: var(--tc-text-muted); }
+
+    /* Login Modal */
+    .login-tabs { display: flex; gap: 0; border-bottom: 1px solid var(--tc-border); margin-bottom: 28px; }
+    .login-tab {
+      flex: 1; padding: 12px; text-align: center;
+      font-size: 0.875rem; font-weight: 600;
+      background: none; border: none; cursor: pointer;
+      color: var(--tc-text-muted); border-bottom: 2px solid transparent;
+      transition: var(--tc-transition); font-family: inherit;
+    }
+    .login-tab.active { color: var(--tc-blue); border-bottom-color: var(--tc-blue); }
+    .role-selection { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 20px; }
+    .role-option {
+      padding: 14px 8px; border-radius: 12px;
+      border: 2px solid var(--tc-border);
+      background: transparent; cursor: pointer;
+      text-align: center; transition: var(--tc-transition);
+      font-family: inherit;
+    }
+    .role-option:hover { border-color: var(--tc-blue); background: rgba(0,160,210,0.05); }
+    .role-option.selected { border-color: var(--tc-blue); background: rgba(0,160,210,0.1); }
+    .role-option-icon { font-size: 1.8rem; margin-bottom: 4px; display: block; }
+    .role-option-label { font-size: 0.75rem; font-weight: 700; color: var(--tc-text); display: block; }
+    .role-option-desc { font-size: 0.65rem; color: var(--tc-text-muted); display: block; margin-top: 2px; }
+    .otp-input {
+      display: flex; gap: 8px; justify-content: center; margin-bottom: 20px;
+    }
+    .otp-digit {
+      width: 56px; height: 60px; text-align: center;
+      font-size: 1.5rem; font-weight: 700;
+      background: rgba(255,255,255,0.05); border: 2px solid var(--tc-border);
+      border-radius: 12px; color: white; font-family: inherit;
+      transition: var(--tc-transition);
+    }
+    .otp-digit:focus { border-color: var(--tc-blue); outline: none; }
+    .otp-hint {
+      text-align: center; font-size: 0.8rem;
+      color: var(--tc-text-muted); margin-bottom: 20px;
+      padding: 10px; background: rgba(0,160,210,0.08);
+      border-radius: 8px; border: 1px solid rgba(0,160,210,0.2);
+    }
+    .quick-logins { display: flex; flex-direction: column; gap: 10px; }
+    .quick-login-btn {
+      display: flex; align-items: center; gap: 12px;
+      padding: 14px 16px; border-radius: 12px;
+      border: 1px solid var(--tc-border);
+      background: rgba(255,255,255,0.03);
+      cursor: pointer; transition: var(--tc-transition);
+      font-family: inherit; font-size: 0.875rem;
+      color: var(--tc-text); text-align: left; width: 100%;
+    }
+    .quick-login-btn:hover { border-color: var(--tc-blue); background: rgba(0,160,210,0.08); }
+    .quick-login-icon { width: 36px; height: 36px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; flex-shrink: 0; }
+
+    .interests-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .interest-tag {
+      padding: 6px 14px; border-radius: 20px;
+      border: 1px solid var(--tc-border);
+      background: rgba(255,255,255,0.05);
+      font-size: 0.75rem; font-weight: 500;
+      cursor: pointer; transition: var(--tc-transition);
+      color: var(--tc-text-muted);
+    }
+    .interest-tag:hover { border-color: var(--tc-blue); color: var(--tc-text); }
+    .interest-tag.active { background: var(--tc-blue); border-color: var(--tc-blue); color: white; }
+
+    .feature-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 24px; margin-top: 48px; }
+    .feature-card { padding: 28px 24px; text-align: center; }
+    .feature-icon { font-size: 2.5rem; margin-bottom: 16px; display: block; }
+    .feature-title { font-size: 1rem; font-weight: 700; margin-bottom: 8px; }
+    .feature-desc { font-size: 0.85rem; color: var(--tc-text-muted); line-height: 1.6; }
+
+    .categories-showcase { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 32px; }
+    .cat-item {
+      display: flex; align-items: center; gap: 8px;
+      padding: 10px 18px; border-radius: 100px;
+      background: var(--tc-glass); border: 1px solid var(--tc-border);
+      font-size: 0.85rem; font-weight: 600;
+      cursor: pointer; text-decoration: none; color: var(--tc-text);
+      transition: var(--tc-transition);
+    }
+    .cat-item:hover { border-color: var(--tc-blue); color: var(--tc-blue); background: rgba(0,160,210,0.1); }
+  </style>
+</head>
+<body>
+<div id="toast-container" class="toast-container"></div>
+
+<!-- Navbar -->
+<nav class="navbar" id="navbar">
+  <a href="/index.html" class="navbar-brand">
+    <div class="brand-icon">🎫</div>Bilet<span>Cell</span>
+  </a>
+  <div class="navbar-actions">
+    <button class="btn btn-primary btn-sm" onclick="openLoginModal('CUSTOMER')">Giriş Yap / Üye Ol</button>
+  </div>
+</nav>
+
+<!-- Hero -->
+<section class="hero">
+  <div class="hero-bg-circles">
+    <div class="hero-circle hero-circle-1"></div>
+    <div class="hero-circle hero-circle-2"></div>
+    <div class="hero-circle hero-circle-3"></div>
+  </div>
+  <div class="hero-content">
+    <div class="hero-eyebrow">
+      <span>🚀</span> Turkcell CodeNight 2026 — BiletCell
+    </div>
+    <h1 class="hero-title">
+      Etkinlikleri Keşfet,<br/>
+      <span class="gradient-text">Anları Yaşa</span>
+    </h1>
+    <p class="hero-sub">
+      Konser, tiyatro, spor ve daha fazlası için biletini saniyeler içinde al. 
+      Turkcell abonelerine özel %10 indirim!
+    </p>
+    <div class="hero-actions">
+      <a href="/events.html" class="btn btn-primary btn-lg" id="exploreBtn">
+        🎟️ Etkinlikleri Keşfet
+      </a>
+      <button class="btn btn-outline btn-lg" onclick="openLoginModal('CUSTOMER')">
+        📱 Hemen Giriş Yap
+      </button>
+    </div>
+    <div class="hero-stats">
+      <div class="hero-stat">
+        <div class="hero-stat-value">7+</div>
+        <div class="hero-stat-label">Aktif Etkinlik</div>
+      </div>
+      <div class="hero-stat">
+        <div class="hero-stat-value">5</div>
+        <div class="hero-stat-label">Şehir</div>
+      </div>
+      <div class="hero-stat">
+        <div class="hero-stat-value">%10</div>
+        <div class="hero-stat-label">Turkcell İndirimi</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Categories -->
+<section class="section bg-gradient-main">
+  <div class="container">
+    <h2 style="text-align:center;margin-bottom:8px">Kategorilere Göre Keşfet</h2>
+    <p style="text-align:center;color:var(--tc-text-muted);margin-bottom:32px">İlgilendiğin etkinlik türünü seç</p>
+    <div class="categories-showcase" id="categoriesShowcase">
+      <a href="/events.html?category=CONCERT" class="cat-item">🎵 Konser</a>
+      <a href="/events.html?category=THEATRE" class="cat-item">🎭 Tiyatro</a>
+      <a href="/events.html?category=SPORTS" class="cat-item">⚽ Spor</a>
+      <a href="/events.html?category=FESTIVAL" class="cat-item">🎪 Festival</a>
+      <a href="/events.html?category=STANDUP" class="cat-item">🎤 Stand-up</a>
+      <a href="/events.html?category=CONFERENCE" class="cat-item">💼 Konferans</a>
+    </div>
+  </div>
+</section>
+
+<!-- Features -->
+<section class="section">
+  <div class="container">
+    <h2 style="text-align:center;margin-bottom:8px">Neden BiletCell?</h2>
+    <p style="text-align:center;color:var(--tc-text-muted)">Bilet alma deneyimini yeniden tanımlıyoruz</p>
+    <div class="feature-grid">
+      <div class="glass-card feature-card">
+        <span class="feature-icon">💺</span>
+        <div class="feature-title">İnteraktif Koltuk Seçimi</div>
+        <div class="feature-desc">Gerçek zamanlı koltuk haritasından istediğin koltuğu seç. Koltuklar 5 dakika rezerve edilir.</div>
+      </div>
+      <div class="glass-card feature-card">
+        <span class="feature-icon">📱</span>
+        <div class="feature-title">QR Dijital Bilet</div>
+        <div class="feature-desc">Satın aldığın her bilet için benzersiz QR kod üretilir. Kağıt bilet gereksiz!</div>
+      </div>
+      <div class="glass-card feature-card">
+        <span class="feature-icon">💳</span>
+        <div class="feature-title">Paycell ile Güvenli Ödeme</div>
+        <div class="feature-desc">Turkcell'in güvenilir ödeme altyapısıyla hızlı ve güvenli alışveriş yap.</div>
+      </div>
+      <div class="glass-card feature-card">
+        <span class="feature-icon">🎁</span>
+        <div class="feature-title">Turkcell Aboneye %10 İndirim</div>
+        <div class="feature-desc">Turkcell abonesiysen her alışverişinde otomatik %10 indirim kazanırsın.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Footer -->
+<footer class="footer">
+  <div class="container">
+    <div class="footer-brand">Bilet<span>Cell</span></div>
+    <p>Turkcell CodeNight 2026 | © 2026 BiletCell. Tüm hakları saklıdır.</p>
+  </div>
+</footer>
+
+<!-- Login Modal -->
+<div class="modal-overlay" id="loginModal" onclick="handleModalOverlayClick(event)">
+  <div class="modal-box" style="position:relative">
+    <button class="modal-close" onclick="closeLoginModal()">✕</button>
+    <div style="text-align:center;margin-bottom:24px">
+      <div style="font-size:2.5rem;margin-bottom:8px">🎫</div>
+      <h2 style="font-size:1.4rem">BiletCell'e Hoş Geldin</h2>
+      <p style="color:var(--tc-text-muted);font-size:0.875rem;margin-top:4px">Hangi rol ile giriş yapacaksınız?</p>
+    </div>
+
+    <!-- Step 1: Identifier -->
+    <div id="stepIdentifier">
+      <div class="role-selection">
+        <button class="role-option" onclick="selectRole('CUSTOMER')" id="roleCustomer">
+          <span class="role-option-icon">👤</span>
+          <span class="role-option-label">Müşteri</span>
+          <span class="role-option-desc">Bilet satın al</span>
+        </button>
+        <button class="role-option" onclick="selectRole('ORGANIZER')" id="roleOrganizer">
+          <span class="role-option-icon">🎪</span>
+          <span class="role-option-label">Organizatör</span>
+          <span class="role-option-desc">Etkinlik yönet</span>
+        </button>
+        <button class="role-option" onclick="selectRole('ADMIN')" id="roleAdmin">
+          <span class="role-option-icon">⚙️</span>
+          <span class="role-option-label">Admin</span>
+          <span class="role-option-desc">Platform yönet</span>
+        </button>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Telefon No veya E-posta</label>
+        <div class="input-group">
+          <span class="input-icon">👤</span>
+          <input type="text" class="form-control" id="identifierInput" placeholder="05XX / e-posta"/>
+        </div>
+      </div>
+      <button class="btn btn-primary btn-block btn-lg" onclick="checkUser()" id="checkUserBtn">
+        Devam Et
+      </button>
+
+      <div style="text-align:center;margin-top:20px;padding-top:20px;border-top:1px solid var(--tc-border)">
+        <p style="font-size:0.85rem;color:var(--tc-text-muted);margin-bottom:12px">Üye değilsen hemen katıl!</p>
+        <button class="btn btn-outline btn-block" onclick="showRegisterForm()">
+          Yeni Hesap Oluştur
+        </button>
+      </div>
+    </div>
+
+    <!-- Step 2: Register -->
+    <div id="stepRegister" style="display:none">
+      <h3 style="margin-bottom:16px">Hesap Oluştur</h3>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        <div class="form-group">
+          <label class="form-label">Ad</label>
+          <input type="text" class="form-control" id="regName" placeholder="Adınız"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Soyad</label>
+          <input type="text" class="form-control" id="regSurname" placeholder="Soyadınız"/>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">E-posta</label>
+        <input type="email" class="form-control" id="regEmail" placeholder="ornek@mail.com"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Telefon</label>
+        <input type="tel" class="form-control" id="regPhone" placeholder="0532..." maxlength="11"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">İlgi Alanları</label>
+        <div class="interests-grid" id="interestsGrid">
+          <div class="interest-tag" onclick="toggleInterest(this)">🎵 Konser</div>
+          <div class="interest-tag" onclick="toggleInterest(this)">🎭 Tiyatro</div>
+          <div class="interest-tag" onclick="toggleInterest(this)">⚽ Spor</div>
+          <div class="interest-tag" onclick="toggleInterest(this)">🎪 Festival</div>
+          <div class="interest-tag" onclick="toggleInterest(this)">🎤 Stand-up</div>
+          <div class="interest-tag" onclick="toggleInterest(this)">💼 Konferans</div>
+        </div>
+      </div>
+      <button class="btn btn-primary btn-block btn-lg" onclick="registerUser()" id="registerBtn">
+        Kayıt Ol ve Devam Et
+      </button>
+      <button class="btn btn-ghost btn-block" onclick="backToStep1()" style="margin-top:10px">
+        ← Geri Dön
+      </button>
+    </div>
+
+    <!-- Step 2: OTP -->
+    <div id="stepOtp" style="display:none">
+      <div style="text-align:center;margin-bottom:20px">
+        <div style="font-size:2rem;margin-bottom:8px">📲</div>
+        <h3>OTP Doğrulama</h3>
+        <p style="color:var(--tc-text-muted);font-size:0.875rem">
+          <span id="otpPhone"></span> numarasına gönderilen kodu girin
+        </p>
+      </div>
+      <div class="otp-hint">
+        🔑 Simülasyon OTP kodu: <strong>1234</strong>
+      </div>
+      <div class="otp-input">
+        <input type="text" class="otp-digit" maxlength="1" id="otp0" oninput="handleOtpInput(0)"/>
+        <input type="text" class="otp-digit" maxlength="1" id="otp1" oninput="handleOtpInput(1)"/>
+        <input type="text" class="otp-digit" maxlength="1" id="otp2" oninput="handleOtpInput(2)"/>
+        <input type="text" class="otp-digit" maxlength="1" id="otp3" oninput="handleOtpInput(3)"/>
+      </div>
+      <button class="btn btn-primary btn-block btn-lg" onclick="verifyOTP()" id="verifyOtpBtn">
+        Doğrula ve Giriş Yap
+      </button>
+      <button class="btn btn-ghost btn-block" onclick="backToStep1()" style="margin-top:10px">
+        ← Geri Dön
+      </button>
+    </div>
+  </div>
+</div>
+
+<script src="/js/api.js"></script>
+<script src="/js/auth.js"></script>
+<script>
+  let selectedRole = 'CUSTOMER';
+  let currentPhone = null;
+  let isRegisterFlow = false;
+
+  function openLoginModal(role, register = false) {
+    document.getElementById('loginModal').classList.add('active');
+    isRegisterFlow = register;
+    if (role) selectRole(role);
+    
+    // Reset steps
+    document.getElementById('stepIdentifier').style.display = 'block';
+    document.getElementById('stepRegister').style.display = 'none';
+    document.getElementById('stepOtp').style.display = 'none';
+  }
+  function closeLoginModal() { document.getElementById('loginModal').classList.remove('active'); }
+  function handleModalOverlayClick(e) { if (e.target === e.currentTarget) closeLoginModal(); }
+
+  function showRegisterForm() {
+    document.getElementById('stepIdentifier').style.display = 'none';
+    document.getElementById('stepRegister').style.display = 'block';
+    // Clear fields
+    document.getElementById('regName').value = '';
+    document.getElementById('regSurname').value = '';
+    document.getElementById('regEmail').value = '';
+    document.getElementById('regPhone').value = '';
+  }
+
+  function selectRole(role) {
+    if (role) role = role.toUpperCase();
+    selectedRole = role;
+    document.querySelectorAll('.role-option').forEach(b => b.classList.remove('selected'));
+    const map = { CUSTOMER: 'roleCustomer', ORGANIZER: 'roleOrganizer', ADMIN: 'roleAdmin' };
+    document.getElementById(map[role])?.classList.add('selected');
+  }
+
+  async function checkUser() {
+    const identifier = document.getElementById('identifierInput').value.trim();
+    if (!identifier) { showToast('Telefon veya e-posta girin', 'error'); return; }
+
+    const btn = document.getElementById('checkUserBtn');
+    btn.disabled = true; btn.textContent = 'Kontrol ediliyor...';
+
+    try {
+      const res = await api.auth.checkUser(identifier);
+      currentPhone = res.phone;
+      selectedRole = res.role || selectedRole;
+
+      if (res.exists) {
+        // Exists: Go to OTP/Login
+        document.getElementById('otpPhone').textContent = res.phone;
+        document.getElementById('stepIdentifier').style.display = 'none';
+        document.getElementById('stepOtp').style.display = 'block';
+        document.getElementById('otp0').focus();
+        showToast(`Tekrar hoş geldin, ${res.name}! OTP kodunu girin.`, 'info');
+      } else {
+        // Not exists: Show Registration
+        document.getElementById('stepIdentifier').style.display = 'none';
+        document.getElementById('stepRegister').style.display = 'block';
+        if (identifier.includes('@')) {
+          document.getElementById('regEmail').value = identifier;
+          document.getElementById('regPhone').value = '';
+        } else {
+          document.getElementById('regPhone').value = identifier;
+          document.getElementById('regEmail').value = '';
+        }
+      }
+    } catch (e) {
+      showToast(e.message, 'error');
+    } finally {
+      btn.disabled = false; btn.textContent = 'Devam Et';
+    }
+  }
+
+  function toggleInterest(el) {
+    el.classList.toggle('active');
+  }
+
+  async function registerUser() {
+    const name = document.getElementById('regName').value.trim();
+    const surname = document.getElementById('regSurname').value.trim();
+    const email = document.getElementById('regEmail').value.trim();
+    const phone = document.getElementById('regPhone').value.trim();
+    
+    if (!name || !phone) { showToast('Ad ve telefon zorunludur', 'warning'); return; }
+
+    const interests = Array.from(document.querySelectorAll('.interest-tag.active')).map(t => t.textContent.trim()).join(', ');
+
+    const btn = document.getElementById('registerBtn');
+    btn.disabled = true; btn.textContent = 'Kaydediliyor...';
+
+    try {
+      await api.auth.register({
+        phone, name, surname, email, 
+        interests,
+        role: selectedRole
+      });
+      currentPhone = phone;
+      document.getElementById('otpPhone').textContent = phone;
+      document.getElementById('stepRegister').style.display = 'none';
+      document.getElementById('stepOtp').style.display = 'block';
+      document.getElementById('otp0').focus();
+      showToast('Kayıt başarılı! Lütfen OTP kodunu girin.', 'success');
+    } catch (e) {
+      showToast(e.message, 'error');
+    } finally {
+      btn.disabled = false; btn.textContent = 'Kayıt Ol ve Devam Et';
+    }
+  }
+
+  function handleOtpInput(idx) {
+    const val = document.getElementById(`otp${idx}`).value;
+    if (val && idx < 3) document.getElementById(`otp${idx + 1}`).focus();
+    if (idx === 3) {
+      const otp = [0,1,2,3].map(i => document.getElementById(`otp${i}`).value).join('');
+      if (otp.length === 4) verifyOTP();
+    }
+  }
+
+  async function verifyOTP() {
+    const otp = [0,1,2,3].map(i => document.getElementById(`otp${i}`).value).join('');
+    if (otp.length !== 4) { showToast('4 haneli OTP kodunu girin', 'error'); return; }
+
+    const btn = document.getElementById('verifyOtpBtn');
+    btn.disabled = true; btn.textContent = 'Doğrulanıyor...';
+
+    try {
+      const data = await api.auth.verifyOtp({ phone: currentPhone, otp });
+      authManager.saveAuth(data);
+      showToast(`Hoş geldin, ${data.user.name}! 🎉`, 'success');
+      setTimeout(() => {
+        const role = data.user.role;
+        if (role === 'ADMIN') window.location.href = '/admin/dashboard.html';
+        else if (role === 'ORGANIZER') window.location.href = '/organizer/dashboard.html';
+        else {
+          const redirect = localStorage.getItem('redirect_after_login');
+          localStorage.removeItem('redirect_after_login');
+          window.location.href = redirect || '/events.html';
+        }
+      }, 1000);
+    } catch (e) {
+      showToast(e.message, 'error');
+      btn.disabled = false; btn.textContent = 'Doğrula ve Giriş Yap';
+    }
+  }
+
+  function backToStep1() {
+    document.getElementById('stepOtp').style.display = 'none';
+    document.getElementById('stepRegister').style.display = 'none';
+    document.getElementById('stepIdentifier').style.display = 'block';
+  }
+
+  // Allow pressing Enter
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Enter') {
+      if (document.getElementById('stepOtp').style.display !== 'none') verifyOTP();
+    }
+  });
+</script>
+</body>
+</html>

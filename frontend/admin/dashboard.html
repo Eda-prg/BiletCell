@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Admin Paneli — BiletCell</title>
+  <link rel="stylesheet" href="/css/style.css"/>
+</head>
+<body>
+<div id="toast-container" class="toast-container"></div>
+<nav class="navbar" id="navbar"></nav>
+
+<div class="main-content">
+  <div class="dashboard-layout">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div style="padding:8px 14px 20px;border-bottom:1px solid var(--tc-border);margin-bottom:16px">
+        <div style="font-size:0.7rem;color:var(--tc-text-muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:4px">Admin Paneli</div>
+        <div style="font-weight:700" id="adminName">Admin</div>
+      </div>
+      <ul class="sidebar-nav">
+        <li><a href="#" class="active" onclick="showSection('overview')"><span class="icon">📊</span>Genel Bakış</a></li>
+        <li><a href="#" onclick="showSection('users')"><span class="icon">👥</span>Kullanıcılar</a></li>
+        <li><a href="#" onclick="showSection('events')"><span class="icon">🎭</span>Etkinlikler</a></li>
+        <li><a href="#" onclick="showSection('settings')"><span class="icon">⚙️</span>Ayarlar</a></li>
+        <li style="margin-top:auto;padding-top:16px">
+          <a href="#" onclick="authManager.logout()"><span class="icon">🚪</span>Çıkış Yap</a>
+        </li>
+      </ul>
+    </aside>
+
+    <!-- Main -->
+    <main class="dashboard-main" id="dashMain">
+      <!-- Overview -->
+      <div id="sectionOverview">
+        <h2 style="margin-bottom:24px">📊 Platform Genel Bakış</h2>
+        <div class="stats-grid" id="statsGrid">
+          ${['Toplam Kullanıcı','Toplam Etkinlik','Tamamlanan Sipariş','Toplam Gelir','Toplam Bilet'].map(l => `
+            <div class="stat-card">
+              <div class="skeleton" style="height:40px;margin-bottom:8px;border-radius:8px"></div>
+              <div class="stat-label">${l}</div>
+            </div>
+          `).join('')}
+        </div>
+        <div style="margin-top:32px">
+          <h3 style="margin-bottom:16px">⚡ Hızlı Erişim</h3>
+          <div style="display:flex;gap:12px;flex-wrap:wrap">
+            <button class="btn btn-primary" onclick="showSection('users')">👥 Kullanıcıları Yönet</button>
+            <button class="btn btn-outline" onclick="showSection('events')">🎭 Etkinlikleri Yönet</button>
+            <a href="/events.html" class="btn btn-ghost">🎟️ Etkinliklere Bak</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Users -->
+      <div id="sectionUsers" style="display:none">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px">
+          <h2>👥 Kullanıcı Yönetimi</h2>
+          <button class="btn btn-ghost btn-sm" onclick="loadUsers()">🔄 Yenile</button>
+        </div>
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th><th>Ad Soyad</th><th>Telefon</th><th>E-posta</th>
+                <th>Rol</th><th>Turkcell</th><th>Durum</th><th>İşlemler</th>
+              </tr>
+            </thead>
+            <tbody id="usersTable">
+              <tr><td colspan="8" style="text-align:center;padding:40px;color:var(--tc-text-muted)">Yükleniyor...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Events -->
+      <div id="sectionEvents" style="display:none">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px">
+          <h2>🎭 Etkinlik Yönetimi</h2>
+          <div style="display:flex;gap:8px">
+            <button class="btn btn-ghost btn-sm" onclick="loadAdminEvents()">🔄 Yenile</button>
+          </div>
+        </div>
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr><th>ID</th><th>Başlık</th><th>Kategori</th><th>Durum</th><th>Tarih</th><th>İşlemler</th></tr>
+            </thead>
+            <tbody id="eventsTable">
+              <tr><td colspan="6" style="text-align:center;padding:40px;color:var(--tc-text-muted)">Yükleniyor...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Settings -->
+      <div id="sectionSettings" style="display:none">
+        <h2 style="margin-bottom:24px">⚙️ Platform Ayarları</h2>
+        <div class="glass-card" style="padding:32px;max-width:500px">
+          <h3 style="margin-bottom:20px">Sistem Bilgileri</h3>
+          <div class="price-row">
+            <span>Platform Adı</span><strong>BiletCell</strong>
+          </div>
+          <div class="price-row">
+            <span>Turkcell İndirimi</span><strong style="color:#6BBF4E">%10</strong>
+          </div>
+          <div class="price-row">
+            <span>OTP Kodu (Simülasyon)</span><strong>1234</strong>
+          </div>
+          <div class="price-row">
+            <span>Koltuk Kilit Süresi</span><strong>5 Dakika</strong>
+          </div>
+          <div class="price-row">
+            <span>Maks. Bilet / Sipariş</span><strong>4</strong>
+          </div>
+          <div class="price-row">
+            <span>API Version</span><strong>v1.0.0</strong>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script src="/js/api.js"></script>
+<script src="/js/auth.js"></script>
+<script>
+  renderNavbar('dashboard');
+  if (!authManager.isLoggedIn() || !authManager.requireRole('ADMIN')) null;
+
+  const user = authManager.getUser();
+  if (user) document.getElementById('adminName').textContent = `${user.name} ${user.surname||''}`;
+
+  const ROLE_COLORS = { ADMIN:'role-admin', ORGANIZER:'role-organizer', CUSTOMER:'role-customer' };
+
+  function showSection(name) {
+    ['overview','users','events','settings'].forEach(s => {
+      document.getElementById(`section${s.charAt(0).toUpperCase()+s.slice(1)}`).style.display = s === name ? 'block' : 'none';
+    });
+    document.querySelectorAll('.sidebar-nav a').forEach(a => a.classList.remove('active'));
+    event?.target?.classList.add('active');
+    if (name === 'users') loadUsers();
+    if (name === 'events') loadAdminEvents();
+  }
+
+  async function loadStats() {
+    try {
+      const res = await api.admin.stats();
+      const d = res.data;
+      document.getElementById('statsGrid').innerHTML = `
+        <div class="stat-card"><div class="stat-icon">👥</div><div class="stat-value">${d.total_users}</div><div class="stat-label">Toplam Kullanıcı</div></div>
+        <div class="stat-card"><div class="stat-icon">🎭</div><div class="stat-value">${d.total_events}</div><div class="stat-label">Toplam Etkinlik</div></div>
+        <div class="stat-card"><div class="stat-icon">✅</div><div class="stat-value">${d.completed_orders}</div><div class="stat-label">Tamamlanan Sipariş</div></div>
+        <div class="stat-card"><div class="stat-icon">💰</div><div class="stat-value">${formatPrice(d.total_revenue)}</div><div class="stat-label">Toplam Gelir</div></div>
+        <div class="stat-card"><div class="stat-icon">🎟️</div><div class="stat-value">${d.total_tickets}</div><div class="stat-label">Toplam Bilet</div></div>
+      `;
+    } catch(e) { showToast(e.message, 'error'); }
+  }
+
+  async function loadUsers() {
+    try {
+      const res = await api.admin.users();
+      document.getElementById('usersTable').innerHTML = res.data.map(u => `
+        <tr>
+          <td>#${u.id}</td>
+          <td><strong>${u.name} ${u.surname||''}</strong></td>
+          <td style="font-family:'Courier New',monospace">${u.phone}</td>
+          <td style="color:var(--tc-text-muted)">${u.email||'-'}</td>
+          <td><span class="role-badge ${ROLE_COLORS[u.role]}">${u.role}</span></td>
+          <td>${u.is_turkcell_subscriber ? '✅' : '❌'}</td>
+          <td><span style="color:${u.is_active?'#6BBF4E':'#ef4444'}">${u.is_active?'Aktif':'Pasif'}</span></td>
+          <td>
+            <div style="display:flex;gap:6px;flex-wrap:wrap">
+              <select class="form-control" style="width:120px;padding:6px 8px;font-size:0.75rem" 
+                      onchange="changeRole(${u.id},this.value)" value="${u.role}">
+                <option value="CUSTOMER" ${u.role==='CUSTOMER'?'selected':''}>Müşteri</option>
+                <option value="ORGANIZER" ${u.role==='ORGANIZER'?'selected':''}>Organizatör</option>
+                <option value="ADMIN" ${u.role==='ADMIN'?'selected':''}>Admin</option>
+              </select>
+              <button class="btn btn-sm ${u.is_active?'btn-danger':'btn-primary'}" onclick="toggleUser(${u.id})">
+                ${u.is_active?'Pasifleştir':'Aktifleştir'}
+              </button>
+            </div>
+          </td>
+        </tr>
+      `).join('');
+    } catch(e) { showToast(e.message, 'error'); }
+  }
+
+  async function changeRole(userId, role) {
+    try {
+      await api.admin.updateUserRole(userId, role);
+      showToast('Rol güncellendi', 'success');
+    } catch(e) { showToast(e.message, 'error'); }
+  }
+
+  async function toggleUser(userId) {
+    try {
+      await api.admin.toggleUser(userId);
+      showToast('Kullanıcı durumu güncellendi', 'success');
+      loadUsers();
+    } catch(e) { showToast(e.message, 'error'); }
+  }
+
+  async function loadAdminEvents() {
+    try {
+      const res = await api.admin.events();
+      const catEmoji = { CONCERT:'🎵', THEATRE:'🎭', SPORTS:'⚽', FESTIVAL:'🎪', STANDUP:'🎤', CONFERENCE:'💼' };
+      document.getElementById('eventsTable').innerHTML = res.data.map(e => `
+        <tr>
+          <td>#${e.id}</td>
+          <td><strong>${e.title}</strong></td>
+          <td>${catEmoji[e.category]||'🎟️'} ${e.category}</td>
+          <td><span class="event-card-badge ${STATUS_MAP[e.status]?.class||''}">${STATUS_MAP[e.status]?.label||e.status}</span></td>
+          <td>${formatDateShort(e.event_date)}</td>
+          <td>
+            <div style="display:flex;gap:6px">
+              <a href="/event-detail.html?id=${e.id}" class="btn btn-ghost btn-sm">Görüntüle</a>
+              ${e.status !== 'CANCELLED' ? `<button class="btn btn-danger btn-sm" onclick="cancelEvent(${e.id})">İptal Et</button>` : '<span style="color:#ef4444;font-size:0.8rem">İptal Edildi</span>'}
+            </div>
+          </td>
+        </tr>
+      `).join('');
+    } catch(e) { showToast(e.message, 'error'); }
+  }
+
+  async function cancelEvent(id) {
+    if (!confirm('Bu etkinliği iptal etmek istediğinizden emin misiniz?')) return;
+    try {
+      await api.admin.deleteEvent(id);
+      showToast('Etkinlik iptal edildi', 'success');
+      loadAdminEvents();
+    } catch(e) { showToast(e.message, 'error'); }
+  }
+
+  loadStats();
+</script>
+</body>
+</html>
